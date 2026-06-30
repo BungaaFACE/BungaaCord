@@ -1,40 +1,25 @@
-let screenStream = null; // Поток демонстрации экрана
-let isScreenSharing = false; // Флаг демонстрации экрана
-let screenPeerConnections = {}; // Отдельные соединения для демонстрации экрана
-let peerScreenShares = {}; // Хранит информацию о демонстрациях от других участников
+let screenStream = null;
+let isScreenSharing = false;
+let peerScreenShares = {};
 
+function handleScreenRemoteTrack(peerUuid, event) {
+    const username = connectedPeers[peerUuid];
+    if (!username) return;
 
-
-// Обработчик изменения громкости для демонстраций
-document.addEventListener('input', (e) => {
-    if (e.target.classList.contains('screen-volume-slider')) {
-        const peerUuid = e.target.getAttribute('data-peer-uuid');
-        const volume = parseInt(e.target.value);
-        const volumeValue = document.querySelector(`.screen-volume-value[data-peer-uuid="${peerUuid}"]`);
-        
-        if (volumeValue) {
-            volumeValue.textContent = `${volume}%`;
-        }
-        
-        // Update progress bar
-        e.target.style.setProperty('--progress', `${volume}%`);
-        
-        // Устанавливаем громкость для видео
-        const screenShareData = peerScreenShares[peerUuid];
-        if (screenShareData && screenShareData.video) {
-            screenShareData.video.volume = volume / 100;
+    const stream = event.streams[0];
+    if (!peerScreenShares[peerUuid]) {
+        addScreenShare(peerUuid, username, stream);
+    } else {
+        const videoElement = peerScreenShares[peerUuid].video;
+        if (videoElement.srcObject !== stream) {
+            videoElement.srcObject = stream;
         }
     }
-});
+}
 
-
-// Функция запуска демонстрации экрана
 async function startScreenShare() {
     try {
         screenStream = await startScreenStream();
-        console.log(screenStream);
-        
-
         isScreenSharing = true;
         
         // Добавляем свою демонстрацию в список
@@ -283,105 +268,12 @@ function removeScreenShare(peerUuid) {
     }
 }
 
-// Обработка сигналов для демонстрации экрана
-async function handleScreenSignal(data) {
-    const senderUuid = data.sender;
-    const message = data.data;
-    
-    let pc = screenPeerConnections[senderUuid];
-    
-    if (!pc && message.type === 'offer') {
-        pc = await createScreenShareAnswerConnection(senderUuid);
+function closeScreenShareView(peerUuid) {
+    removeScreenShare(peerUuid);
+    if (screenPeerConnections[peerUuid]) {
+        screenPeerConnections[peerUuid].close();
+        delete screenPeerConnections[peerUuid];
     }
-    
-    if (!pc) {
-        console.log(`Ошибка: нет screen соединения с ${senderUuid}`);
-        return;
-    }
-    
-    try {
-        if (message.type === 'offer') {
-            console.log(`Получен screen offer от ${senderUuid}`);
-            await pc.setRemoteDescription(new RTCSessionDescription(message.sdp));
-            
-            const answer = await pc.createAnswer();
-            await pc.setLocalDescription(answer);
-            
-            sendWsMessage({
-                type: 'screen_signal',
-                target: senderUuid,
-                data: {
-                    type: 'answer',
-                    sdp: pc.localDescription
-                }
-            });
-            
-        } else if (message.type === 'answer') {
-            console.log(`Получен screen answer от ${senderUuid}`);
-            await pc.setRemoteDescription(new RTCSessionDescription(message.sdp));
-            
-        } else if (message.type === 'candidate') {
-            console.log(`Получен screen ICE candidate от ${senderUuid}`);
-            await pc.addIceCandidate(new RTCIceCandidate(message.candidate));
-        }
-    } catch (err) {
-        console.log(`Ошибка обработки screen сигнала: ${err.message}`);
-    }
-}
-
-
-// Создание ответного соединения для демонстрации экрана
-async function createScreenShareAnswerConnection(senderUuid) {
-    console.log(`Создание ответного соединения для демонстрации экрана от ${senderUuid}`);
-    
-    const NewiceServers = await getIceServers(currentUserUUID)
-    const pc = new RTCPeerConnection(NewiceServers);
-    screenPeerConnections[senderUuid] = pc;
-    
-    // Обработка ICE кандидатов
-    pc.onicecandidate = (event) => {
-        if (event.candidate) {
-            sendWsMessage({
-                type: 'screen_signal',
-                target: senderUuid,
-                data: {
-                    type: 'candidate',
-                    candidate: event.candidate
-                }
-            });
-        }
-    };
-    
-    // Получение удаленного потока
-    pc.ontrack = (event) => {
-        console.log(`✓ Получен ${event.track.kind} трек от ${senderUuid}`);
-        try {
-            const username = connectedPeers[senderUuid];
-            
-            if (username) {
-                // Если это первый трек для этого пира, создаем демонстрацию
-                const stream = event.streams[0]
-                if (!peerScreenShares[senderUuid]) {
-                    addScreenShare(senderUuid, username, stream);
-                } else {
-                    const videoElement = peerScreenShares[senderUuid].video;
-                    if (videoElement.srcObject !== stream) {
-                        videoElement.srcObject = stream;
-                    }
-                }
-            }
-        } catch (err) {
-            console.error(`Ошибка обработки pc.ontrack: ${err.message}. Сообщение: ${event.data}. Stack: ${err.stack}`);
-        }
-    };
-    
-    console.log(`✓ Ответное соединение для демонстрации экрана создано для ${senderUuid}`);
-    return pc;
-}
-
-// Обработка начала демонстрации экрана от другого участника
-function handleScreenShareStart(data) {
-    console.log(`📺 ${data.username} начал демонстрацию экрана`);
 }
 
 // Обработка остановки демонстрации экрана от другого участника
@@ -521,13 +413,7 @@ function initializePlayerControls(peerUuid) {
     // Обработчик закрытия трансляции
     const closeBtn = document.querySelector(`.screen-share-close-btn[data-peer-uuid="${peerUuid}"]`);
     if (closeBtn) {
-        closeBtn.addEventListener('click', () => {
-            removeScreenShare(peerUuid);
-            sendWsMessage({
-                type: 'screen_share_stop_request',
-                target: peerUuid
-            });
-        });
+        closeBtn.addEventListener('click', () => closeScreenShareView(peerUuid));
     }
 }
 

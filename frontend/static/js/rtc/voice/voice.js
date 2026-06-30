@@ -101,8 +101,6 @@ function handleJoined(data) {
     currentRoom = data.room;
     console.log(`✓ Присоединились к комнате "${currentRoom}"`);
     
-    const audio = new Audio('../static/sound/join-fx.mp3');
-    audio.play();
     showVoiceControlPanel();
     updateVoicePanelButtons();
 }
@@ -166,7 +164,6 @@ async function leaveCurrentRoom() {
     });
     
     currentRoom = '';
-    currentUsername = '';
     
     document.querySelectorAll('.channel-item').forEach(item => {
         item.classList.remove('active');
@@ -177,9 +174,6 @@ async function leaveCurrentRoom() {
     });
     voicePeerConnections = {};
     
-    Object.values(peerGainNodes).forEach(gainData => {
-        if (gainData.source) gainData.source.disconnect();
-    });
     peerGainNodes = {};
 
     Object.keys(volumeAnalyzers).forEach(user_uuid => {
@@ -187,9 +181,6 @@ async function leaveCurrentRoom() {
             delete volumeAnalyzers[user_uuid]
         }
     });
-    
-    Object.values(peerAudioElements).forEach(audio => audio.remove());
-    peerAudioElements = {};
     
     if (isScreenSharing) {
         stopScreenShare();
@@ -206,9 +197,6 @@ async function leaveCurrentRoom() {
         }
     });
     screenPeerConnections = {};
-    
-    const audio = new Audio('../static/sound/disconnect-fx.mp3');
-    audio.play();
     
     connectedPeers = {};
     updateParticipantsList();
@@ -251,12 +239,14 @@ async function createVolumeAnalyser(userUuid, stream) {
     return analyser
 }
 
+const volumeDataBuffers = {};
+
 function startVolumeMonitoring(updateInterval = 150, threshold = 10) {
     if (volumeInterval) return;
 
     volumeInterval = setInterval(() => {
         const uuids = Object.keys(volumeAnalyzers);
-        
+
         if (uuids.length === 0) {
             stopVolumeMonitoring();
             return;
@@ -265,17 +255,18 @@ function startVolumeMonitoring(updateInterval = 150, threshold = 10) {
         uuids.forEach(uuid => {
             const analyser = volumeAnalyzers[uuid];
             const bufferLength = analyser.frequencyBinCount;
-            const dataArray = new Uint8Array(bufferLength);
-            
+            if (!volumeDataBuffers[uuid] || volumeDataBuffers[uuid].length !== bufferLength) {
+                volumeDataBuffers[uuid] = new Uint8Array(bufferLength);
+            }
+            const dataArray = volumeDataBuffers[uuid];
+
             analyser.getByteFrequencyData(dataArray);
 
             let sum = 0;
             for (let i = 0; i < bufferLength; i++) {
                 sum += dataArray[i];
             }
-            const average = sum / bufferLength;
-
-            const isSpeaking = average > threshold;
+            const isSpeaking = (sum / bufferLength) > threshold;
 
             if (speakingStates[uuid] !== isSpeaking) {
                 speakingStates[uuid] = isSpeaking;

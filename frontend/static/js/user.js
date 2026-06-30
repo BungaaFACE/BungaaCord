@@ -136,11 +136,12 @@ function loadSettings() {
         }
         
         // Загружаем выбранный микрофон
-        if (settings.enableRNNoise) {
+        if (settings.savedMicrophone) {
             selectedMicrophoneId = settings.savedMicrophone;
-            enableRNNoise = settings.enableRNNoise;
-        } else {
-            enableRNNoise = false;
+        }
+
+        if (settings.enableRNNoise) {
+            enableRNNoise = true;
         }
 
         // Загружаем интенсивность шумоподавления

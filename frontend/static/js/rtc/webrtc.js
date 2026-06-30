@@ -1,415 +1,301 @@
 let voicePeerConnections = {};
+let screenPeerConnections = {};
+const pendingIceCandidates = {};
 
-// Фильтрация ICE кандидатов - оставляем только srflx (STUN) и relay (TURN)
-// Исключаем host кандидаты (локальные IP адреса)
+let iceServersCache = null;
+let iceServersCacheExpiry = 0;
+const ICE_SERVERS_TTL_MS = 60 * 60 * 1000;
+const CONNECTION_TIMEOUT_MS = 30000;
+
 function filterIceCandidate(candidate) {
-    if (!candidate || !candidate.candidate) {
-        return false;
+    if (!candidate?.candidate) return false;
+
+    let type = candidate.type;
+    if (!type) {
+        const match = candidate.candidate.match(/\btyp\s+(\w+)/);
+        if (match) type = match[1];
     }
-    
-    // Оставляем только srflx (STUN - публичный IP) и relay (TURN - ретрансляция)
-    if (candidate.type === 'srflx' || candidate.type === 'relay') {
-        return true;
-    }
-    
-    // Фильтруем host кандидаты (локальные IP)
-    console.log(`🚫 Фильтруем ${candidate.type} ICE кандидат: ${candidate.candidate}`);
-    return false;
+
+    return type === 'srflx' || type === 'relay';
 }
 
-// Конфигурация ICE серверов
 async function getIceServers(userUuid) {
+    const now = Date.now();
+    if (iceServersCache && now < iceServersCacheExpiry) {
+        return iceServersCache;
+    }
+
     try {
-        console.log('🔄 Запрос TURN credentials для пользователя:', userUuid);
         const response = await fetch(`${window.BACKEND_URL}/api/get_turn_creds?user=${userUuid}`);
-        
-        if (response.status === 200) {
-            const data = await response.json();
-            console.log('✓ TURN credentials получены:', data);
-            
-            // Проверяем структуру credentials
-            const username = data.turn_username;
-            const password = data.turn_password;
-            
-            const iceServers = {
-                iceServers: [
-                    { urls: 'stun:stun.bungaa-server.ru:3478' },
-                    // TURN сервер с явным указанием протокола UDP
-                    { urls: 'turn:turn.bungaa-server.ru:3478?transport=udp', 
-                        username: username, 
-                        credential: password },
-                    // TURN сервер с явным указанием протокола TCP
-                    { urls: 'turn:turn.bungaa-server.ru:3478?transport=tcp', 
-                        username: username, 
-                        credential: password },
-                ],
-            };
-            
-            console.log('✓ Конфигурация ICE серверов:', iceServers);
-            return iceServers;
-        } else {
-            console.warn('❌ Failed to get turn creds, status:', response.status, response.statusText);
+        if (response.status !== 200) {
             throw new Error(`Failed to get turn credentials: ${response.status}`);
         }
+
+        const data = await response.json();
+        iceServersCache = {
+            iceServers: [
+                { urls: 'stun:stun.bungaa-server.ru:3478' },
+                {
+                    urls: 'turn:turn.bungaa-server.ru:3478?transport=udp',
+                    username: data.turn_username,
+                    credential: data.turn_password,
+                },
+                {
+                    urls: 'turn:turn.bungaa-server.ru:3478?transport=tcp',
+                    username: data.turn_username,
+                    credential: data.turn_password,
+                },
+            ],
+        };
     } catch (error) {
-        console.warn('❌ Error getting turn creds:', error.message);
-        const iceServers = {
-                iceServers: [
-                    { urls: 'stun:stun.bungaa-server.ru:3478' }
-                ],
-            };
-        console.log('📋 Fallback Stun Server:', iceServers);
-        return iceServers;
+        console.warn('TURN credentials unavailable, using STUN only:', error.message);
+        iceServersCache = {
+            iceServers: [{ urls: 'stun:stun.bungaa-server.ru:3478' }],
+        };
+    }
+
+    iceServersCacheExpiry = now + ICE_SERVERS_TTL_MS;
+    return iceServersCache;
+}
+
+function sendSignal(targetPeerUuid, data) {
+    sendWsMessage({ type: 'signal', target: targetPeerUuid, data });
+}
+
+function sendScreenSignal(targetPeerUuid, data) {
+    sendWsMessage({ type: 'screen_signal', target: targetPeerUuid, data });
+}
+
+function queueIceCandidate(pc, peerUuid, candidate) {
+    if (!pendingIceCandidates[peerUuid]) {
+        pendingIceCandidates[peerUuid] = [];
+    }
+    pendingIceCandidates[peerUuid].push(candidate);
+}
+
+async function flushIceCandidates(pc, peerUuid) {
+    const queued = pendingIceCandidates[peerUuid];
+    if (!queued?.length) return;
+
+    delete pendingIceCandidates[peerUuid];
+    for (const candidate of queued) {
+        try {
+            await pc.addIceCandidate(new RTCIceCandidate(candidate));
+        } catch (e) {
+            console.warn(`ICE candidate flush error for ${peerUuid}:`, e.message);
+        }
     }
 }
 
+function setupIceCandidateHandler(pc, peerUuid, sendCandidate) {
+    pc.onicecandidate = (event) => {
+        if (event.candidate && filterIceCandidate(event.candidate)) {
+            sendCandidate(event.candidate);
+        }
+    };
+}
 
-// Отправка сигнального сообщения
-function sendSignal(targetPeerUuid, data) {
-    console.log(`send signal to ${targetPeerUuid}`)
-    sendWsMessage({
-        type: 'signal',
-        target: targetPeerUuid,
-        data: data
+function setupConnectionTimeout(pc, peerUuid, connectionsMap) {
+    const timeout = setTimeout(() => {
+        const state = pc.connectionState;
+        if (state === 'connecting' || state === 'new') {
+            console.error(`Connection timeout with ${peerUuid} (state: ${state})`);
+            pc.close();
+            if (connectionsMap[peerUuid] === pc) {
+                delete connectionsMap[peerUuid];
+            }
+        }
+    }, CONNECTION_TIMEOUT_MS);
+
+    pc.addEventListener('connectionstatechange', () => {
+        const state = pc.connectionState;
+        if (state === 'connected' || state === 'failed' || state === 'closed') {
+            clearTimeout(timeout);
+        }
     });
 }
 
-// Обработка сигнальных сообщений WebRTC
+async function addIceCandidateToPc(pc, peerUuid, candidate) {
+    if (!pc.remoteDescription) {
+        queueIceCandidate(pc, peerUuid, candidate);
+        return;
+    }
+    try {
+        await pc.addIceCandidate(new RTCIceCandidate(candidate));
+    } catch (e) {
+        console.warn(`ICE candidate error for ${peerUuid}:`, e.message);
+    }
+}
+
 async function handleSignal(data) {
     const senderUuid = data.sender;
     const message = data.data;
-    
     let pc = voicePeerConnections[senderUuid];
-    
+
     try {
         if (message.type === 'offer') {
-            console.log(`Получен offer от ${senderUuid}`);
-            
             if (pc) {
                 const state = pc.connectionState;
-                if (state === 'connected' || state === 'connecting') {
-                    console.warn(`⚠ Получен offer от ${senderUuid}, но соединение уже ${state}, игнорируем`);
-                    return;
-                }
+                if (state === 'connected' || state === 'connecting') return;
                 if (state === 'failed' || state === 'closed' || state === 'disconnected') {
-                    console.log(`🔄 Закрываем старое соединение с ${senderUuid}`);
                     pc.close();
                     delete voicePeerConnections[senderUuid];
                     pc = null;
                 }
             }
-            
+
             if (!pc) {
                 pc = await createVoicePeerConnection(senderUuid, false);
             }
-            
+
             await pc.setRemoteDescription(new RTCSessionDescription(message.sdp));
-            
+            await flushIceCandidates(pc, senderUuid);
+
             const answer = await pc.createAnswer();
             await pc.setLocalDescription(answer);
-            
             sendSignal(senderUuid, { type: 'answer', sdp: pc.localDescription });
-            console.log(`Отправлен answer для ${senderUuid}`);
-            
+
         } else if (message.type === 'answer') {
-            console.log(`Получен answer от ${senderUuid}`);
-            
-            if (!pc) {
-                console.warn(`⚠ Получен answer от ${senderUuid}, но соединения нет`);
-                return;
-            }
-            
+            if (!pc) return;
             await pc.setRemoteDescription(new RTCSessionDescription(message.sdp));
-            
+            await flushIceCandidates(pc, senderUuid);
+
         } else if (message.type === 'candidate') {
-            console.log(`Получен ICE candidate от ${senderUuid}`);
-            
-            if (!pc) {
-                console.warn(`⚠ Получен candidate от ${senderUuid}, но соединения нет`);
-                return;
-            }
-            
-            if (!pc.remoteDescription) {
-                console.warn(`⚠ remoteDescription еще не установлен, ждем...`);
-                return;
-            }
-            
-            try {
-                await pc.addIceCandidate(new RTCIceCandidate(message.candidate));
-            } catch (e) {
-                console.warn(`Ошибка добавления ICE candidate: ${e.message}`);
-            }
+            if (!pc) return;
+            await addIceCandidateToPc(pc, senderUuid, message.candidate);
         }
     } catch (err) {
-        console.error(`Ошибка обработки сигнала от ${senderUuid}:`, err);
+        console.error(`Signal handling error from ${senderUuid}:`, err);
     }
 }
 
-// Создание RTCPeerConnection
 async function createVoicePeerConnection(targetPeerUuid, isInitiator) {
-    console.log(`${isInitiator ? 'Инициируем' : 'Принимаем'} соединение с ${targetPeerUuid}`);
-    
     const existingPc = voicePeerConnections[targetPeerUuid];
     if (existingPc) {
         const state = existingPc.connectionState;
         if (state === 'connected' || state === 'connecting' || state === 'new') {
-            console.log(`⚠ Соединение с ${targetPeerUuid} уже существует (state: ${state})`);
             return existingPc;
         }
-        console.log(`🔄 Закрываем старое соединение с ${targetPeerUuid} (state: ${state})`);
         existingPc.close();
         delete voicePeerConnections[targetPeerUuid];
     }
-    
-    const newIceServers = await getIceServers(currentUserUUID);
-    const pc = new RTCPeerConnection(newIceServers);
+
+    const iceServers = await getIceServers(currentUserUUID);
+    const pc = new RTCPeerConnection(iceServers);
     voicePeerConnections[targetPeerUuid] = pc;
-    
-    pc.onicecandidate = (event) => {
-        if (event.candidate) {
-            // Фильтруем локальные ICE кандидаты
-            if (!filterIceCandidate(event.candidate)) {
-                console.log(`🚫 Пропускаем локальный ICE кандидат для ${targetPeerUuid}`);
-                return;
-            }
-            
-            console.log(`🧊 ICE candidate создан для ${targetPeerUuid}:`, event.candidate);
-            console.log(`🧊 Тип candidate: ${event.candidate.type}`);
-            console.log(`🧊 Protocol: ${event.candidate.protocol}`);
-            sendSignal(targetPeerUuid, {
-                type: 'candidate',
-                candidate: event.candidate
-            });
-        } else {
-            console.log(`✅ ICE gathering завершен для ${targetPeerUuid}`);
-        }
-    };
-    
-    // Получение удаленного потока
+
+    setupIceCandidateHandler(pc, targetPeerUuid, (candidate) => {
+        sendSignal(targetPeerUuid, { type: 'candidate', candidate });
+    });
+
     pc.ontrack = async (event) => {
-        console.log(`✓ Получен аудиопоток от ${targetPeerUuid}`);
         try {
-            const stream = await createVolumeAnalyser(targetPeerUuid, event.streams[0])
-            // Создаем GainNode для регулировки громкости (основной способ)
+            const stream = event.streams[0];
+            await createVolumeAnalyser(targetPeerUuid, stream);
             await createGainNodeForPeer(targetPeerUuid, stream);
-            
-            // Проверяем, существует ли уже аудио элемент для этого peer
-            if (!peerAudioElements[targetPeerUuid]) {
-                // Создаем аудио элемент только для анализа громкости
-                const audio = document.createElement('audio');
-                audio.autoplay = false; // Не воспроизводим
-                audio.controls = false;
-                audio.srcObject = event.streams[0];
-                audio.muted = true; // Отключаем звук
-                audio.style.display = 'none';
-                document.body.appendChild(audio);
-                
-                // Сохраняем аудио элемент
-                peerAudioElements[targetPeerUuid] = audio;
-            } else {
-                // Обновляем srcObject для существующего аудио элемента
-                peerAudioElements[targetPeerUuid].srcObject = event.streams[0];
-            }
         } catch (err) {
-            console.error(`Ошибка обработки ontrack для ${targetPeerUuid}:`, err);
+            console.error(`ontrack error for ${targetPeerUuid}:`, err);
         }
     };
-    
-    // Отслеживание состояния соединения
+
     pc.onconnectionstatechange = () => {
         const state = pc.connectionState;
-        console.log(`${targetPeerUuid}: состояние соединения - ${state}`);
-        
         if (state === 'failed') {
-            console.error(`❌ Соединение с ${targetPeerUuid} не удалось`);
-            
             pc.close();
             if (voicePeerConnections[targetPeerUuid] === pc) {
                 delete voicePeerConnections[targetPeerUuid];
             }
-            
-            if (currentRoom && connectedPeers[targetPeerUuid]) {
-                const shouldInitiate = currentUserUUID > targetPeerUuid;
-                if (shouldInitiate) {
-                    console.log(`🔄 Переподключение к ${targetPeerUuid}...`);
-                    createVoicePeerConnection(targetPeerUuid, true).catch(err => {
-                        console.error(`Ошибка переподключения к ${targetPeerUuid}:`, err);
-                    });
-                }
+            if (currentRoom && connectedPeers[targetPeerUuid] && currentUserUUID > targetPeerUuid) {
+                createVoicePeerConnection(targetPeerUuid, true).catch(console.error);
             }
-        } else if (state === 'closed') {
-            console.log(`✓ Соединение с ${targetPeerUuid} закрыто`);
-            if (voicePeerConnections[targetPeerUuid] === pc) {
-                delete voicePeerConnections[targetPeerUuid];
-            }
+        } else if (state === 'closed' && voicePeerConnections[targetPeerUuid] === pc) {
+            delete voicePeerConnections[targetPeerUuid];
         }
     };
-    
-    // Таймаут для соединения - если состояние connecting слишком долго, считаем соединение проваленным
-    const connectionTimeout = setTimeout(() => {
-        const state = pc.connectionState;
-        if (state === 'connecting' || state === 'new') {
-            console.error(`❌ Таймаут соединения с ${targetPeerUuid} (state: ${state})`);
-            pc.close();
-            if (voicePeerConnections[targetPeerUuid] === pc) {
-                delete voicePeerConnections[targetPeerUuid];
-            }
-        }
-    }, 30000); // 30 seconds timeout
-    
-    // Очистка таймаута при изменении состояния
-    pc.addEventListener('connectionstatechange', () => {
-        const state = pc.connectionState;
-        if (state === 'connected' || state === 'failed' || state === 'closed') {
-            clearTimeout(connectionTimeout);
-        }
-    });
-    
-    pc.oniceconnectionstatechange = () => {
-        console.log(`${targetPeerUuid}: состояние ICE - ${pc.iceConnectionState}`);
-    };
-    
+
+    setupConnectionTimeout(pc, targetPeerUuid, voicePeerConnections);
+
     const streamToSend = processedStream || localStream;
-    
     if (streamToSend) {
-        console.log(`📡 Добавляем треки в соединение с ${targetPeerUuid}`);
-        streamToSend.getTracks().forEach(track => {
-            pc.addTrack(track, streamToSend);
-        });
-    } else {
-        console.warn(`⚠ Нет локального потока для отправки ${targetPeerUuid}`);
+        streamToSend.getTracks().forEach((track) => pc.addTrack(track, streamToSend));
     }
-    
+
     if (isInitiator) {
         await createOffer(pc, targetPeerUuid);
     }
-    
+
     return pc;
 }
 
-// Создание отдельного соединения для демонстрации экрана
 async function createScreenShareConnection(targetPeerUuid) {
-    console.log(`Создание соединения для демонстрации экрана с ${targetPeerUuid}`);
-    
-    const newIceServers = await getIceServers(currentUserUUID);
-    const pc = new RTCPeerConnection(newIceServers);
+    const iceServers = await getIceServers(currentUserUUID);
+    const pc = new RTCPeerConnection(iceServers);
     screenPeerConnections[targetPeerUuid] = pc;
-    
-    // Добавляем все треки экрана (и видео, и аудио), только если они есть
+
     if (screenStream) {
-        screenStream.getTracks().forEach(track => {
-            pc.addTrack(track, screenStream);
-            console.log(`✓ ${track.kind}-трек экрана добавлен в соединение`);
-        });
-    } else {
-        console.log(`ℹ️ Текущий клиент не отправляет трансляцию, создаем соединение только для получения`);
+        screenStream.getTracks().forEach((track) => pc.addTrack(track, screenStream));
     }
-    
-    // Обработка ICE кандидатов
-    pc.onicecandidate = (event) => {
-        if (event.candidate) {
-            // Фильтруем локальные ICE кандидаты
-            if (!filterIceCandidate(event.candidate)) {
-                console.log(`🚫 Пропускаем локальный ICE кандидат для screen share с ${targetPeerUuid}`);
-                return;
-            }
-            
-            sendWsMessage({
-                type: 'screen_signal',
-                target: targetPeerUuid,
-                data: {
-                    type: 'candidate',
-                    candidate: event.candidate
-                }
-            });
-        }
-    };
-    
-    // Таймаут для screen share соединения
-    const screenConnectionTimeout = setTimeout(() => {
-        const state = pc.connectionState;
-        if (state === 'connecting' || state === 'new') {
-            console.error(`❌ Таймаут screen share соединения с ${targetPeerUuid} (state: ${state})`);
-            pc.close();
-            if (screenPeerConnections[targetPeerUuid] === pc) {
-                delete screenPeerConnections[targetPeerUuid];
-            }
-        }
-    }, 30000); // 30 seconds timeout
-    
-    // Очистка таймаута при изменении состояния
-    pc.addEventListener('connectionstatechange', () => {
-        const state = pc.connectionState;
-        if (state === 'connected' || state === 'failed' || state === 'closed') {
-            clearTimeout(screenConnectionTimeout);
-        }
+
+    setupIceCandidateHandler(pc, targetPeerUuid, (candidate) => {
+        sendScreenSignal(targetPeerUuid, { type: 'candidate', candidate });
     });
-    
-    // Получение удаленного потока
-    pc.ontrack = (event) => {
-        console.log(`✓ Получен ${event.track.kind} трек от ${targetPeerUuid}`);
-        try {
-            const username = connectedPeers[targetPeerUuid];
-            
-            if (username) {
-                // Если это первый трек для этого пира, создаем демонстрацию
-                const stream = event.streams[0]
-                if (!peerScreenShares[targetPeerUuid]) {
-                    addScreenShare(targetPeerUuid, username, stream);
-                } else {
-                    const videoElement = peerScreenShares[targetPeerUuid].video;
-                    if (videoElement.srcObject !== stream) {
-                        videoElement.srcObject = stream;
-                    }
-                }
-            }
-        } catch (err) {
-            console.error(`Ошибка обработки pc.ontrack: ${err.message}. Сообщение: ${event.data}. Stack: ${err.stack}`);
-        }
-    };
-    
-    // Создаем предложение
+
+    setupConnectionTimeout(pc, targetPeerUuid, screenPeerConnections);
+
+    pc.ontrack = (event) => handleScreenRemoteTrack(targetPeerUuid, event);
+
+    const offer = await pc.createOffer({ offerToReceiveVideo: true, offerToReceiveAudio: true });
+    await pc.setLocalDescription(offer);
+    sendScreenSignal(targetPeerUuid, { type: 'offer', sdp: pc.localDescription });
+}
+
+async function createScreenShareAnswerConnection(senderUuid) {
+    const iceServers = await getIceServers(currentUserUUID);
+    const pc = new RTCPeerConnection(iceServers);
+    screenPeerConnections[senderUuid] = pc;
+
+    setupIceCandidateHandler(pc, senderUuid, (candidate) => {
+        sendScreenSignal(senderUuid, { type: 'candidate', candidate });
+    });
+
+    pc.ontrack = (event) => handleScreenRemoteTrack(senderUuid, event);
+
+    return pc;
+}
+
+async function handleScreenSignal(data) {
+    const senderUuid = data.sender;
+    const message = data.data;
+    let pc = screenPeerConnections[senderUuid];
+
+    if (!pc && message.type === 'offer') {
+        pc = await createScreenShareAnswerConnection(senderUuid);
+    }
+    if (!pc) return;
+
     try {
-        const offer = await pc.createOffer({
-            offerToReceiveVideo: true,
-            offerToReceiveAudio: true
-        });
-        
-        await pc.setLocalDescription(offer);
-        
-        sendWsMessage({
-            type: 'screen_signal',
-            target: targetPeerUuid,
-            data: {
-                type: 'offer',
-                sdp: pc.localDescription
-            }
-        });
-        
-        console.log(`Отправлен screen offer для ${targetPeerUuid}`);
+        if (message.type === 'offer') {
+            await pc.setRemoteDescription(new RTCSessionDescription(message.sdp));
+            await flushIceCandidates(pc, senderUuid);
+
+            const answer = await pc.createAnswer();
+            await pc.setLocalDescription(answer);
+            sendScreenSignal(senderUuid, { type: 'answer', sdp: pc.localDescription });
+
+        } else if (message.type === 'answer') {
+            await pc.setRemoteDescription(new RTCSessionDescription(message.sdp));
+            await flushIceCandidates(pc, senderUuid);
+
+        } else if (message.type === 'candidate') {
+            await addIceCandidateToPc(pc, senderUuid, message.candidate);
+        }
     } catch (err) {
-        console.log(`Ошибка создания screen offer: ${err.message}`);
+        console.error(`Screen signal error from ${senderUuid}:`, err);
     }
 }
 
-
-// Создание предложения WebRTC
 async function createOffer(pc, targetPeerUuid) {
-    try {
-        const offer = await pc.createOffer({
-            offerToReceiveAudio: true,
-            offerToReceiveVideo: false
-        });
-        
-        await pc.setLocalDescription(offer);
-        
-        sendSignal(targetPeerUuid, {
-            type: 'offer',
-            sdp: pc.localDescription
-        });
-        
-        console.log(`Отправлен offer для ${targetPeerUuid}`);
-    } catch (err) {
-        console.log(`Ошибка создания offer для ${targetPeerUuid}: ${err.message}`);
-    }
+    const offer = await pc.createOffer({ offerToReceiveAudio: true, offerToReceiveVideo: false });
+    await pc.setLocalDescription(offer);
+    sendSignal(targetPeerUuid, { type: 'offer', sdp: pc.localDescription });
 }

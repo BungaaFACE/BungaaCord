@@ -55,6 +55,7 @@ function initializeSettingsModal() {
     // Обработчик изменения выбора микрофона
     microphoneSelect = document.getElementById('microphoneSelect');
     microphoneSelect.addEventListener('change', async () => {
+        selectedMicrophoneId = microphoneSelect.value;
         saveSettings();
         console.log(`🎤 Выбран микрофон: ${selectedMicrophoneId}`);
         

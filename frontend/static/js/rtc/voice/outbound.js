@@ -86,7 +86,7 @@ async function getLocalStreamWithSelectedMicrophone() {
             video: false
         });
 
-        streamForAnalyzer = localStream;
+        let streamForAnalyzer = localStream;
         if (enableRNNoise) {
             await loadNoiseSuppressionWorklet();
             streamForAnalyzer = await applyNoiseSuppression(localStream);
@@ -239,30 +239,22 @@ function handlePeerLeft(data) {
         console.log(`Соединение с ${data.username} закрыто`);
     }
     
-    // Очищаем GainNode
+    delete connectedPeers[data.peer_uuid];
+
     if (peerGainNodes[data.peer_uuid]) {
-        const gainData = peerGainNodes[data.peer_uuid];
-        if (gainData.source) gainData.source.disconnect();
         delete peerGainNodes[data.peer_uuid];
     }
 
-    // Удаляем volume anaylzer
-    delete volumeAnalyzers[data.peer_uuid]
-    
-    // Удаляем аудио элемент
-    if (peerAudioElements[data.peer_uuid]) {
-        peerAudioElements[data.peer_uuid].remove();
-        delete peerAudioElements[data.peer_uuid];
-    }
+    delete volumeAnalyzers[data.peer_uuid];
 
     // Удаляем шаринг экрана пользователя, если он был включен
     if (peerScreenShares[data.peer_uuid]) {
         removeScreenShare(data.peer_uuid);
     }
 
-    // Закрываем соединение для демонстрации, если было
     if (screenPeerConnections[data.peer_uuid]) {
         screenPeerConnections[data.peer_uuid].close();
+        delete screenPeerConnections[data.peer_uuid];
     }
     
     const audio = new Audio('../static/sound/disconnect-fx.mp3');

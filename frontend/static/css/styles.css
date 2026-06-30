@@ -1,6 +1,4 @@
 /* static/style.css */
-/* Импорт стилей для меню выбора экрана */
-@import url('screen-select-menu.css');
 
 /* Стили для выбора микрофона */
 .microphone-selector {
@@ -448,15 +446,6 @@ button {
     white-space: nowrap;
 }
 
-#joinBtn {
-    background: #7289da;
-    color: white;
-}
-
-#joinBtn:hover:not(:disabled) {
-    background: #5b6eae;
-}
-
 #leaveBtn {
     background: #ed4245;
     color: white;
@@ -606,22 +595,6 @@ button:hover:not(:disabled) {
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
 }
 
-/* Стили для секции демонстрации экрана */
-.screen-share-section {
-    background: rgba(255, 165, 26, 0.1);
-    padding: 20px;
-    border-radius: 10px;
-    margin-bottom: 20px;
-    border: 1px solid rgba(255, 165, 26, 0.3);
-}
-
-.screen-share-section h3 {
-    margin-bottom: 15px;
-    color: #faa61a;
-    font-size: 1.1rem;
-    text-align: center;
-}
-
 .screenshares-list {
     display: flex;
     flex-direction: row;
@@ -720,32 +693,6 @@ button:hover:not(:disabled) {
     margin-bottom: 15px;
     color: #7289da;
     font-size: 1.1rem;
-}
-
-.silence-indicator {
-    margin-bottom: 15px;
-    text-align: center;
-}
-
-#silenceIndicator {
-    display: inline-block;
-    padding: 8px 16px;
-    border-radius: 20px;
-    font-weight: 600;
-    font-size: 14px;
-    transition: all 0.3s ease;
-}
-
-#silenceIndicator.silent {
-    background: rgba(237, 66, 69, 0.2);
-    color: #ed4245;
-    border: 1px solid #ed4245;
-}
-
-#silenceIndicator.speaking {
-    background: rgba(67, 181, 129, 0.2);
-    color: #43b581;
-    border: 1px solid #43b581;
 }
 
 .volume-control-wrapper {
@@ -1636,7 +1583,6 @@ button:hover:not(:disabled) {
     }
     
     .participants h3,
-    .screen-share-section h3,
     .silence-controls h3,
     .chat-section h3,
     .logs h3 {

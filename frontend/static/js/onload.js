@@ -29,8 +29,6 @@ window.addEventListener('DOMContentLoaded', async () => {
     const userLoaded = await loadCurrentUser();
     
     if (!userLoaded) {
-        // Если пользователь не загружен, блокируем все элементы
-        joinBtn.disabled = true;
         return;
     }
     

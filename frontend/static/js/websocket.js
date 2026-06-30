@@ -38,13 +38,9 @@ function connectWebSocket() {
     ws.onmessage = async (event) => {
         try {
             const data = JSON.parse(event.data);
-            if (data.type !== 'ping') {
-                console.log('📨 WebSocket сообщение получено:', data);
-            }
             await handleServerMessage(data);
         } catch (err) {
-            console.log(`Ошибка обработки сообщения: ${err.message}`);
-            console.error(`Ошибка обработки сообщения: ${err.message}. Сообщение: ${event.data}. Stack: ${err.stack}`);
+            console.error('WebSocket message error:', err);
         }
     };
 }

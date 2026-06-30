@@ -347,26 +347,12 @@ function hideVoiceControlPanel() {
     }
 }
 
-// Обработчик изменения ползунка громкости
-document.addEventListener('input', (e) => {
-    if (e.target.classList.contains('volume-slider')) {
-        const peerUuid = e.target.getAttribute('data-peer-uuid');
-        const volume = parseInt(e.target.value);
-        setPeerVolume(peerUuid, volume);
-        
-        // Update progress bar
-        const progress = (volume / 250) * 100;
-        e.target.style.setProperty('--progress', `${progress}%`);
-    }
-});
-
-// Элементы панели управления голосовым каналом
 const voiceControlPanel = document.getElementById('voiceControlPanel');
 const voiceScreenBtn = document.getElementById('voiceScreenBtn');
 const voiceMicBtn = document.getElementById('voiceMicBtn');
 const voiceDeafenBtn = document.getElementById('voiceDeafenBtn');
 const voiceLeaveBtn = document.getElementById('voiceLeaveBtn');
-// Инициализация обработчиков для панели управления голосовым каналом
+
 function initializeVoiceControlPanel() {
     if (!voiceScreenBtn || !voiceMicBtn || !voiceDeafenBtn || !voiceLeaveBtn) {
         return;
@@ -403,7 +389,6 @@ function initializeVoiceControlPanel() {
 function switchMuteButton() {
     switchMute();
     updateVoicePanelButtons();
-    // Обновляем индикатор микрофона у текущего пользователя в канале
     updateUserMicIndicator();
     if (isMicMuted) {
         const audio = new Audio('../static/sound/mute-fx.mp3');
@@ -417,7 +402,6 @@ function switchMuteButton() {
 function switchMuteAllButton() {
     switchMuteAll();
     updateVoicePanelButtons();
-    // Обновляем индикаторы текущего пользователя в канале
     updateUserMicIndicator(currentUserUUID, isMicMuted);
     updateUserSoundIndicator(currentUserUUID, isDeafened);
     if (isDeafened) {
