@@ -5,9 +5,11 @@ from database import db
 @web.middleware
 async def is_admin_middleware(request, handler):
     user_uuid = request.query.get('user', None)
+    print(f"user_uuid={user_uuid}")
     if not user_uuid:
         return web.HTTPNotFound()
     user = db.get_user_by_uuid(user_uuid)
+    print(f"user={user}")
     if not user or not user.get('is_admin'):
         return web.HTTPNotFound()
 
