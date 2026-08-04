@@ -31,7 +31,11 @@ app.get('/', (req, res) => {
 });
 
 app.get('/admin', (req, res) => {
-  res.sendFile(path.join(__dirname, 'templates/admin.html'));
+  const fs = require('fs');
+  let html = fs.readFileSync(path.join(__dirname, 'templates/admin.html'), 'utf8');
+  const backendUrl = process.env.BACKEND_URL || 'http://127.0.0.1:8081';
+  html = html.replace('</head>', `<script>window.BACKEND_URL = '${backendUrl}';</script></head>`);
+  res.send(html);
 });
 
 // Обработка других маршрутов для шаблонов
