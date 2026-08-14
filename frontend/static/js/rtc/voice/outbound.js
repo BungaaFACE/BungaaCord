@@ -205,17 +205,17 @@ async function handlePeerJoined(data) {
     
     if (data.user_uuid !== currentUserUUID) {
         const existingPc = voicePeerConnections[data.user_uuid];
-        if (!existingPc || 
-            existingPc.connectionState === 'failed' || 
-            existingPc.connectionState === 'closed' ||
-            existingPc.connectionState === 'disconnected') {
-            
-            const shouldInitiate = currentUserUUID > data.user_uuid;
-            
-            if (shouldInitiate) {
+        const alive = existingPc &&
+            (existingPc.connectionState === 'connected' ||
+             existingPc.connectionState === 'connecting' ||
+             existingPc.connectionState === 'new');
+
+        if (!alive) {
+            if (shouldInitiateWith(data.user_uuid)) {
                 console.log(`➕ Инициируем соединение с ${data.username} (наш UUID больше)`);
                 await createVoicePeerConnection(data.user_uuid, true);
             } else {
+                // Answerer: PC создастся при offer; ранние ICE candidates буферизуются
                 console.log(`⏳ Ждем offer от ${data.username} (их UUID больше)`);
             }
         }
@@ -232,12 +232,9 @@ async function handlePeerJoined(data) {
 function handlePeerLeft(data) {
     console.log(`➤ ${data.username} покинул комнату`);
     
-    // Закрываем соединение
-    if (voicePeerConnections[data.peer_uuid]) {
-        voicePeerConnections[data.peer_uuid].close();
-        delete voicePeerConnections[data.peer_uuid];
-        console.log(`Соединение с ${data.username} закрыто`);
-    }
+    closeVoicePeerConnection(data.peer_uuid);
+    delete connectedPeers[data.peer_uuid];
+    console.log(`Соединение с ${data.username} закрыто`);
     
     // Очищаем GainNode
     if (peerGainNodes[data.peer_uuid]) {

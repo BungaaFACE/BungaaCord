@@ -120,9 +120,8 @@ async function handlePeers(peers) {
         return;
     }
     
-    // ВАЖНО: Чтобы избежать гонки условий (race condition), когда оба клиента
-    // пытаются создать соединение одновременно, используем детерминированное правило:
-    // Инициатором будет тот, чей UUID больше (лексикографически)
+    // Инициатор — только peer с большим UUID. createVoicePeerConnection
+    // сам дедуплицирует параллельные вызовы через voicePcCreating.
     for (let peer of peers) {
         const peerUuid = peer.user_uuid;
         
@@ -131,27 +130,14 @@ async function handlePeers(peers) {
         }
         
         const existingPc = voicePeerConnections[peerUuid];
-        if (existingPc) {
-            const state = existingPc.connectionState;
-            if (state === 'connected' || state === 'connecting') {
-                console.log(`✓ WebRTC соединение с ${peer.username} уже установлено (${state})`);
-                continue;
-            }
-            if (state === 'failed' || state === 'disconnected' || state === 'closed') {
-                console.log(`🔄 Пересоздание WebRTC соединения с ${peer.username} (было ${state})`);
-                existingPc.close();
-                delete voicePeerConnections[peerUuid];
-            }
+        if (existingPc && (existingPc.connectionState === 'connected' || existingPc.connectionState === 'connecting')) {
+            console.log(`✓ WebRTC соединение с ${peer.username} уже установлено (${existingPc.connectionState})`);
+            continue;
         }
         
-        // Детерминированное решение: кто должен быть инициатором
-        // Тот, у кого UUID больше, создает offer
-        const shouldInitiate = currentUserUUID > peerUuid;
-        
-        if (!voicePeerConnections[peerUuid]) {
-            console.log(`➕ Создание WebRTC соединения с ${peer.username} (initiator: ${shouldInitiate})`);
-            await createVoicePeerConnection(peerUuid, shouldInitiate);
-        }
+        const initiate = shouldInitiateWith(peerUuid);
+        console.log(`➕ Создание WebRTC соединения с ${peer.username} (initiator: ${initiate})`);
+        await createVoicePeerConnection(peerUuid, initiate);
     }
 }
 
@@ -172,10 +158,7 @@ async function leaveCurrentRoom() {
         item.classList.remove('active');
     });
     
-    Object.keys(voicePeerConnections).forEach(id => {
-        voicePeerConnections[id].close();
-    });
-    voicePeerConnections = {};
+    closeAllVoicePeerConnections();
     
     Object.values(peerGainNodes).forEach(gainData => {
         if (gainData.source) gainData.source.disconnect();
