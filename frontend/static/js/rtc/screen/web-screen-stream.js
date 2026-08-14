@@ -13,6 +13,9 @@ async function startScreenStream() {
         audio: true
     });
     
+    const videoTrack = screenStream.getVideoTracks()[0];
+    videoTrack.contentHint = 'motion';
+    
     console.log('✓ Демонстрация экрана запущена');
     return screenStream;
 }

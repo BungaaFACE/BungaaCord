@@ -237,6 +237,9 @@ async function startScreenStream() {
     try {
         screenStream = await navigator.mediaDevices.getUserMedia(constraints);
         console.log(`📹 Поток содержит ${screenStream.getTracks().length} треков`);
+
+        const videoTrack = screenStream.getVideoTracks()[0];
+        videoTrack.contentHint = 'motion';
         
         const sourceHandleId = constraints.video.mandatory.chromeMediaSourceId
         console.log('sourceHandleId', sourceHandleId);
