@@ -290,7 +290,7 @@ class ChatManager {
                 img.addEventListener('load', () => {
                     this.scrollToBottom();
                 }, { once: true });
-                img.addEventListener('click', () => this.showModal(mediaUrl));
+                img.addEventListener('click', () => this.showModal(`${window.BACKEND_URL}${mediaUrl}`));
                 
                 mediaContainer.appendChild(img);
                 text.appendChild(mediaContainer);
