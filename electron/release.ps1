@@ -18,14 +18,17 @@ if (-not $GH_TOKEN) {
     Write-Host "Ошибка: GH_TOKEN не найден в .env.build" -ForegroundColor Red
     exit 1
 }
+Write-Host "GH_TOKEN Found!"
 $BACKEND_URL = [Environment]::GetEnvironmentVariable("BACKEND_URL")
 if (-not $BACKEND_URL) {
     Write-Host "Ошибка: BACKEND_URL не найден в .env.build" -ForegroundColor Red
     exit 1
 }
-
+Write-Host "BACKEND_URL Found!"
 # Установка зависимостей
 npm install
+Write-Host "npm install success"
+
 # Сборка с публикацией
 $env:GH_TOKEN = $GH_TOKEN
 

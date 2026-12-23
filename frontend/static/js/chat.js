@@ -25,6 +25,7 @@ class ChatManager {
         this.currentUsername = window.currentUsername || '';
         this.ws = null; // Будет установлено после подключения
         this.messageSound = new Audio('../static/sound/message-fx.mp3');
+        this.messageSound.volume = 0.37;
         
         this.initEventListeners();
         this.loadRecentMessages();

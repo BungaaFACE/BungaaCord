@@ -390,6 +390,7 @@ async function createScreenShareAnswerConnection(senderUuid) {
 
 function playScreenShareSound() {
     const audio = new Audio('../static/sound/screenshare-fx.mp3');
+    audio.volume = 0.3;
     audio.play().catch((error) => {
         console.log('Не удалось воспроизвести звук трансляции:', error);
     });
