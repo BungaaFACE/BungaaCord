@@ -24,6 +24,7 @@ class ChatManager {
         this.currentUserUUID = window.currentUserUUID || '';
         this.currentUsername = window.currentUsername || '';
         this.ws = null; // Будет установлено после подключения
+        this.messageSound = new Audio('../static/sound/message-fx.mp3');
         
         this.initEventListeners();
         this.loadRecentMessages();
@@ -403,6 +404,17 @@ class ChatManager {
             user_uuid: data.user_uuid,
             datetime: data.datetime,
             isOwn: isOwn
+        });
+
+        if (!isOwn) {
+            this.playMessageSound();
+        }
+    }
+
+    playMessageSound() {
+        this.messageSound.currentTime = 0;
+        this.messageSound.play().catch((error) => {
+            console.log('Не удалось воспроизвести звук сообщения:', error);
         });
     }
     
