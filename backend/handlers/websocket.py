@@ -251,6 +251,14 @@ async def websocket_handler(request):
                     target_peer = data.get("target")
                     logger.info("screen_share_stop_request")
 
+                    await send_to_target(
+                        target_uuid=target_peer,
+                        message={
+                            "type": "screen_share_stop_request",
+                            "user_uuid": user_uuid,
+                        },
+                    )
+
                 elif message_type == "screen_share_stop":
                     # Пользователь остановил демонстрацию экрана
 

@@ -519,6 +519,10 @@ async function createVoicePeerConnection(targetPeerUuid, isInitiator) {
 // Создание отдельного соединения для демонстрации экрана
 async function createScreenShareConnection(targetPeerUuid) {
     console.log(`Создание соединения для демонстрации экрана с ${targetPeerUuid}`);
+
+    if (screenPeerConnections[targetPeerUuid]) {
+        closeScreenPeerConnection(targetPeerUuid);
+    }
     
     const newIceServers = await getIceServers(currentUserUUID);
     const pc = new RTCPeerConnection(newIceServers);

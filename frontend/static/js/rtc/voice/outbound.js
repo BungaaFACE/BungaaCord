@@ -257,10 +257,7 @@ function handlePeerLeft(data) {
         removeScreenShare(data.peer_uuid);
     }
 
-    // Закрываем соединение для демонстрации, если было
-    if (screenPeerConnections[data.peer_uuid]) {
-        screenPeerConnections[data.peer_uuid].close();
-    }
+    closeScreenPeerConnection(data.peer_uuid);
     
     const audio = new Audio('../static/sound/disconnect-fx.mp3');
     audio.play();

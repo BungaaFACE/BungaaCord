@@ -184,9 +184,7 @@ async function leaveCurrentRoom() {
     peerScreenShares = {};
     
     Object.keys(screenPeerConnections).forEach(id => {
-        if (screenPeerConnections[id]) {
-            screenPeerConnections[id].close();
-        }
+        closeScreenPeerConnection(id);
     });
     screenPeerConnections = {};
     

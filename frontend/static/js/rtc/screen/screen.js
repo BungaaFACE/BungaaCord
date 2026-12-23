@@ -3,6 +3,14 @@ let isScreenSharing = false; // Флаг демонстрации экрана
 let screenPeerConnections = {}; // Отдельные соединения для демонстрации экрана
 let peerScreenShares = {}; // Хранит информацию о демонстрациях от других участников
 
+function closeScreenPeerConnection(peerUuid) {
+    const pc = screenPeerConnections[peerUuid];
+    if (!pc) return;
+
+    pc.close();
+    delete screenPeerConnections[peerUuid];
+}
+
 
 
 // Обработчик изменения громкости для демонстраций
@@ -91,9 +99,7 @@ async function stopScreenShare() {
     
     // Закрываем соединения для демонстрации
     Object.keys(screenPeerConnections).forEach(id => {
-        if (screenPeerConnections[id]) {
-            screenPeerConnections[id].close();
-        }
+        closeScreenPeerConnection(id);
     });
     screenPeerConnections = {};
     
@@ -273,10 +279,6 @@ function removeScreenShare(peerUuid) {
     }
     
     if (peerScreenShares[peerUuid]) {
-        // Останавливаем треки, если это не наш поток
-        if (peerScreenShares[peerUuid].stream && peerUuid !== currentUserUUID) {
-            peerScreenShares[peerUuid].stream.getTracks().forEach(track => track.stop());
-        }
         // Очищаем данные о звуке
         delete peerScreenShares[peerUuid].volumeIcon;
         delete peerScreenShares[peerUuid].originalVolume;
@@ -291,12 +293,17 @@ async function handleScreenSignal(data) {
     const message = data.data;
     
     let pc = screenPeerConnections[senderUuid];
-    
-    if (!pc && message.type === 'offer') {
+
+    // Каждый просмотр начинается с нового offer и нового RTCPeerConnection.
+    // Старое соединение после закрытия просмотра нельзя переиспользовать.
+    if (message.type === 'offer') {
+        if (pc) {
+            closeScreenPeerConnection(senderUuid);
+        }
         pc = await createScreenShareAnswerConnection(senderUuid);
     }
     
-    if (!pc) {
+    if (!pc || pc.connectionState === 'closed') {
         console.log(`Ошибка: нет screen соединения с ${senderUuid}`);
         return;
     }
@@ -400,11 +407,14 @@ function handleScreenShareStop(data) {
     // Удаляем демонстрацию из списка
     removeScreenShare(data.peer_uuid);
     
-    // Закрываем соединение
-    if (screenPeerConnections[data.peer_uuid]) {
-        screenPeerConnections[data.peer_uuid].close();
-        delete screenPeerConnections[data.peer_uuid];
-    }
+    closeScreenPeerConnection(data.peer_uuid);
+}
+
+// Зритель закрыл просмотр нашей трансляции
+function handleScreenShareStopRequest(data) {
+    const viewerUuid = data.user_uuid;
+    console.log(`📺 Зритель ${viewerUuid} закрыл просмотр трансляции`);
+    closeScreenPeerConnection(viewerUuid);
 }
 
 // Функция обновления иконки звука в зависимости от громкости
@@ -532,10 +542,13 @@ function initializePlayerControls(peerUuid) {
     if (closeBtn) {
         closeBtn.addEventListener('click', () => {
             removeScreenShare(peerUuid);
-            sendWsMessage({
-                type: 'screen_share_stop_request',
-                target: peerUuid
-            });
+            if (peerUuid !== currentUserUUID) {
+                closeScreenPeerConnection(peerUuid);
+                sendWsMessage({
+                    type: 'screen_share_stop_request',
+                    target: peerUuid
+                });
+            }
         });
     }
 }

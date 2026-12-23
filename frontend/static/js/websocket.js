@@ -90,6 +90,10 @@ async function handleServerMessage(data) {
         case 'screen_share_stop':
             handleScreenShareStop(data);
             break;
+
+        case 'screen_share_stop_request':
+            handleScreenShareStopRequest(data);
+            break;
             
         case 'screen_signal':
             await handleScreenSignal(data);
