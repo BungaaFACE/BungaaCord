@@ -8,6 +8,27 @@ const chatDateFormatter = new Intl.DateTimeFormat('ru-RU', {
     hour12: false
 });
 
+const CHAT_URL_PATTERN = /(?:https?:\/\/|www\.)[^\s<>"']+|(?:[a-zA-Z0-9-]+\.)+(?:com|org|net|edu|gov|ru|io|dev|app|me|co|info|gg|tv|ai|xyz|uk|de|fr|pro|online|site|club|live)(?::\d+)?(?:\/[^\s<>"']*)?/gi;
+
+function trimChatUrlMatch(rawUrl) {
+    return rawUrl.replace(/[),.!?;:]+$/g, '');
+}
+
+function toAbsoluteChatUrl(rawUrl) {
+    if (/^https?:\/\//i.test(rawUrl)) {
+        return rawUrl;
+    }
+    return `https://${rawUrl}`;
+}
+
+function getChatUrlDomain(absoluteUrl) {
+    try {
+        return new URL(absoluteUrl).hostname.replace(/^www\./i, '');
+    } catch (error) {
+        return absoluteUrl;
+    }
+}
+
 class ChatManager {
     constructor() {
         this.chatMessages = document.getElementById('chatMessages');
@@ -319,7 +340,7 @@ class ChatManager {
             }
         } else {
             // Текстовое сообщение
-            text.textContent = messageData.content;
+            this.renderMessageText(text, messageData.content);
         }
         
         content.appendChild(text);
@@ -329,6 +350,57 @@ class ChatManager {
         messageDiv.appendChild(content);
         
         return messageDiv;
+    }
+
+    renderMessageText(container, content) {
+        const text = content == null ? '' : String(content);
+        container.replaceChildren();
+
+        const urlPattern = new RegExp(CHAT_URL_PATTERN);
+        let lastIndex = 0;
+        let match;
+
+        while ((match = urlPattern.exec(text)) !== null) {
+            const rawMatch = match[0];
+            const trimmedUrl = trimChatUrlMatch(rawMatch);
+            const trailingText = rawMatch.slice(trimmedUrl.length);
+            const absoluteUrl = toAbsoluteChatUrl(trimmedUrl);
+
+            if (match.index > lastIndex) {
+                container.appendChild(document.createTextNode(text.slice(lastIndex, match.index)));
+            }
+
+            let parsedUrl = null;
+            try {
+                parsedUrl = new URL(absoluteUrl);
+            } catch (error) {
+                parsedUrl = null;
+            }
+
+            if (!parsedUrl || (parsedUrl.protocol !== 'http:' && parsedUrl.protocol !== 'https:')) {
+                container.appendChild(document.createTextNode(rawMatch));
+            } else {
+                const link = document.createElement('a');
+                const originalHref = /^https?:\/\//i.test(trimmedUrl) ? trimmedUrl : absoluteUrl;
+                link.className = 'chat-message-link';
+                link.href = originalHref;
+                link.target = '_blank';
+                link.rel = 'noopener noreferrer';
+                link.title = originalHref;
+                link.textContent = getChatUrlDomain(absoluteUrl);
+                container.appendChild(link);
+
+                if (trailingText) {
+                    container.appendChild(document.createTextNode(trailingText));
+                }
+            }
+
+            lastIndex = match.index + rawMatch.length;
+        }
+
+        if (lastIndex < text.length) {
+            container.appendChild(document.createTextNode(text.slice(lastIndex)));
+        }
     }
     
     showSystemMessage(text) {

@@ -1191,6 +1191,15 @@ button:hover:not(:disabled) {
     color: #fff;
 }
 
+.chat-message-link {
+    color: #00a8fc;
+    text-decoration: none;
+}
+
+.chat-message-link:hover {
+    text-decoration: underline;
+}
+
 .chat-message-time {
     font-size: 10px;
     color: #999;
