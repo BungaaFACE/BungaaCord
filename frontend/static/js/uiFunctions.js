@@ -520,6 +520,8 @@ function handleUserStatusUpdate(data) {
         return
     }
 
+    const wasStreaming = !!(connectedVoiceUsers[room] && connectedVoiceUsers[room][username] && connectedVoiceUsers[room][username].is_streaming);
+
     if (!connectedVoiceUsers[room]) {
         connectedVoiceUsers[room] = {};
     }
@@ -528,6 +530,10 @@ function handleUserStatusUpdate(data) {
         is_mic_muted: isMicMuted,
         is_deafened: isDeafened,
         is_streaming: isStreaming
+    }
+
+    if (isStreaming && !wasStreaming && userUuid !== currentUserUUID && room === currentRoom) {
+        playScreenShareSound();
     }
     // Обновляем ui голосовых каналов
     updateParticipantsList();

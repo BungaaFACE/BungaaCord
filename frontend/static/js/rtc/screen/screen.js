@@ -48,6 +48,8 @@ async function startScreenShare() {
 
         // Отправляем статус стрима остальным
         sendStatusUpdate();
+
+        playScreenShareSound();
         
         // Обработчик остановки демонстрации
         screenStream.getVideoTracks()[0].addEventListener('ended', () => {
@@ -377,6 +379,13 @@ async function createScreenShareAnswerConnection(senderUuid) {
     
     console.log(`✓ Ответное соединение для демонстрации экрана создано для ${senderUuid}`);
     return pc;
+}
+
+function playScreenShareSound() {
+    const audio = new Audio('../static/sound/screenshare-fx.mp3');
+    audio.play().catch((error) => {
+        console.log('Не удалось воспроизвести звук трансляции:', error);
+    });
 }
 
 // Обработка начала демонстрации экрана от другого участника
