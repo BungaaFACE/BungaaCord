@@ -116,6 +116,8 @@ async function stopScreenShare() {
 
     // Отправляем статус стрима остальным
     sendStatusUpdate();
+
+    playScreenShareStopSound();
     
     console.log('✓ Демонстрация экрана остановлена');
 }
@@ -389,10 +391,18 @@ async function createScreenShareAnswerConnection(senderUuid) {
 }
 
 function playScreenShareSound() {
-    const audio = new Audio('../static/sound/screenshare-fx.mp3');
+    const audio = new Audio('../static/sound/screenshare-on-fx.mp3');
     audio.volume = 0.3;
     audio.play().catch((error) => {
         console.log('Не удалось воспроизвести звук трансляции:', error);
+    });
+}
+
+function playScreenShareStopSound() {
+    const audio = new Audio('../static/sound/screenshare-off-fx.mp3');
+    audio.volume = 0.3;
+    audio.play().catch((error) => {
+        console.log('Не удалось воспроизвести звук остановки трансляции:', error);
     });
 }
 

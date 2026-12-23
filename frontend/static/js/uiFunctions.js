@@ -514,8 +514,13 @@ function handleUserStatusUpdate(data) {
     const isStreaming = data.is_streaming;
 
     if (room.startsWith('!')) {
-        delete connectedVoiceUsers[room.slice(1)][username];
-        console.log(`deleted ${username} from ${room.slice(1)}`)
+        const leftRoom = room.slice(1);
+        const wasStreaming = !!(connectedVoiceUsers[leftRoom] && connectedVoiceUsers[leftRoom][username] && connectedVoiceUsers[leftRoom][username].is_streaming);
+        delete connectedVoiceUsers[leftRoom][username];
+        console.log(`deleted ${username} from ${leftRoom}`)
+        if (wasStreaming && userUuid !== currentUserUUID && leftRoom === currentRoom) {
+            playScreenShareStopSound();
+        }
         updateParticipantsList();
         return
     }
@@ -534,6 +539,8 @@ function handleUserStatusUpdate(data) {
 
     if (isStreaming && !wasStreaming && userUuid !== currentUserUUID && room === currentRoom) {
         playScreenShareSound();
+    } else if (!isStreaming && wasStreaming && userUuid !== currentUserUUID && room === currentRoom) {
+        playScreenShareStopSound();
     }
     // Обновляем ui голосовых каналов
     updateParticipantsList();
