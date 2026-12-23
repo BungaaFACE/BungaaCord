@@ -11,6 +11,7 @@ from handlers.admin_handlers import (
     admin_handler,
     create_user,
     delete_user,
+    delete_message,
     get_all_users
 )
 from handlers.api_handlers import (
@@ -72,6 +73,7 @@ async def main():
     admin_app.router.add_get('/api/users', get_all_users)
     admin_app.router.add_post('/api/users', create_user)
     admin_app.router.add_delete('/api/users', delete_user)
+    admin_app.router.add_delete('/api/messages', delete_message)
     main_app.add_subapp('/admin/', admin_app)
 
     # Запуск сервера

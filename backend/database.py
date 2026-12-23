@@ -236,6 +236,63 @@ class Database:
         cursor.execute('SELECT COUNT(*) as count FROM Messages')
         return cursor.fetchone()['count']
 
+    def get_message_by_id(self, message_id: int) -> Optional[Dict[str, Any]]:
+        """Получить сообщение по ID"""
+        if not self.conn:
+            self.connect()
+
+        cursor = self.conn.cursor()
+        cursor.execute('''
+            SELECT M.*, U.username
+            FROM Messages M
+            LEFT JOIN Users U ON M.user_uuid = U.uuid
+            WHERE M.id = ?
+        ''', (message_id,))
+        row = cursor.fetchone()
+
+        if row:
+            return dict(row)
+        return None
+
+    def get_latest_media_message(self, content: str, user_uuid: str) -> Optional[Dict[str, Any]]:
+        """Получить последнее медиа-сообщение пользователя по URL файла"""
+        if not self.conn:
+            self.connect()
+
+        cursor = self.conn.cursor()
+        cursor.execute('''
+            SELECT M.*, U.username
+            FROM Messages M
+            LEFT JOIN Users U ON M.user_uuid = U.uuid
+            WHERE M.type = 'media' AND M.content = ? AND M.user_uuid = ?
+            ORDER BY M.id DESC
+            LIMIT 1
+        ''', (content, user_uuid))
+        row = cursor.fetchone()
+
+        if row:
+            return dict(row)
+        return None
+
+    def delete_message(self, message_id: int) -> Optional[Dict[str, Any]]:
+        """Удалить сообщение по ID. Для медиа также удаляет файл с диска"""
+        if not self.conn:
+            self.connect()
+
+        message = self.get_message_by_id(message_id)
+        if not message:
+            return None
+
+        if message['type'] == 'media':
+            self._delete_media_file(message['content'])
+
+        cursor = self.conn.cursor()
+        cursor.execute('DELETE FROM Messages WHERE id = ?', (message_id,))
+        self.conn.commit()
+
+        logger.info(f"Сообщение {message_id} удалено из базы данных")
+        return message
+
     def delete_user(self, uuid: str) -> bool:
         """Удалить пользователя по UUID"""
         if not self.conn:

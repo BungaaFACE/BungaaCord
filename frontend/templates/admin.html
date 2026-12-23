@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <title>Администрирование пользователей</title>
-    <link rel="stylesheet" href="/static/css/styles.css">
+    <link rel="stylesheet" href="../static/css/styles.css">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <style>
         .admin-container {
@@ -29,6 +29,19 @@
         .admin-header .user-info {
             color: #b9bbbe;
             font-size: 14px;
+        }
+
+        .admin-header .back-link {
+            display: inline-block;
+            margin-top: 12px;
+            color: #5865f2;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .admin-header .back-link:hover {
+            text-decoration: underline;
         }
         
         .create-user-form {
@@ -214,6 +227,7 @@
             <div class="user-info">
                 Текущий пользователь: <span id="currentAdminUsername">-</span>
             </div>
+            <a href="#" class="back-link" id="backToChatLink">← Вернуться в чат</a>
         </div>
         
         <div class="create-user-form">
@@ -262,6 +276,11 @@
         </div>
     </div>
     
-    <script src="/static/js/admin.js"></script>
+    <script>
+        if (window.electronAPI && typeof window.electronAPI.getBackendUrl === 'function') {
+            window.BACKEND_URL = window.electronAPI.getBackendUrl();
+        }
+    </script>
+    <script src="../static/js/admin.js"></script>
 </body>
 </html>

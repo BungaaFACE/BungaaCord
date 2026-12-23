@@ -12,6 +12,20 @@ function generateUUID() {
     });
 }
 
+function getChatUrl(userUuid) {
+    const encodedUuid = encodeURIComponent(userUuid);
+    if (window.electronAPI) {
+        return `index.html?user=${encodedUuid}`;
+    }
+    return `${window.location.protocol}//${window.location.host}/?user=${encodedUuid}`;
+}
+
+function setupAdminPageEnvironment() {
+    if (!window.BACKEND_URL && window.electronAPI && typeof window.electronAPI.getBackendUrl === 'function') {
+        window.BACKEND_URL = window.electronAPI.getBackendUrl();
+    }
+}
+
 // Получение параметров из URL
 function getQueryParams() {
     const params = {};
@@ -93,15 +107,14 @@ function renderUsersTable(users) {
     users.forEach(user => {
         const row = document.createElement('tr');
         
-        const protocol = window.location.protocol;
-        const host = window.location.host;
-        const loginLink = `${protocol}//${host}/?user=${user.uuid}`;
+        const loginLink = getChatUrl(user.uuid);
+        const loginTarget = window.electronAPI ? '_self' : '_blank';
         
         row.innerHTML = `
             <td>${escapeHtml(user.username)}</td>
             <td><code>${escapeHtml(user.uuid)}</code></td>
             <td>${user.is_admin ? '<span class="admin-badge">Администратор</span>' : 'Пользователь'}</td>
-            <td><a href="${loginLink}" class="login-link" target="_blank">Войти</a></td>
+            <td><a href="${loginLink}" class="login-link" target="${loginTarget}">Войти</a></td>
             <td><button class="delete-btn" data-uuid="${escapeHtml(user.uuid)}" data-username="${escapeHtml(user.username)}" ${user.uuid === currentAdminUUID ? 'disabled' : ''}>Удалить</button></td>
         `;
         
@@ -233,6 +246,8 @@ async function handleDeleteUser(e) {
 
 // Инициализация страницы
 async function init() {
+    setupAdminPageEnvironment();
+
     // Проверяем права доступа
     const hasAccess = await checkAdminAccess();
     
@@ -240,6 +255,11 @@ async function init() {
         // Если нет доступа, показываем 404
         document.body.innerHTML = '<div style="text-align: center; padding: 100px; font-family: sans-serif;"><h1>404 Not Found</h1><p>Страница не найдена</p></div>';
         return;
+    }
+
+    const backToChatLink = document.getElementById('backToChatLink');
+    if (backToChatLink) {
+        backToChatLink.href = getChatUrl(currentAdminUUID);
     }
     
     // Генерируем UUID по умолчанию
@@ -270,7 +290,7 @@ async function init() {
         const result = await createUser(username, uuid, isAdmin);
         
         if (result.status === 'ok') {
-            showSuccess(`${username} успешно создан. Вход по ссылке: ${window.location.protocol}//${window.location.host}/?user=${uuid}`);
+            showSuccess(`${username} успешно создан. Вход по ссылке: ${getChatUrl(uuid)}`);
             
             // Очищаем форму и генерируем новый UUID
             document.getElementById('username').value = '';

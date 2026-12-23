@@ -290,6 +290,7 @@ async def websocket_handler(request):
                     # Текстовое сообщение чата (глобальный чат, не зависит от комнаты)
                     message_content = data.get("content")
                     message_type_db = data.get("message_type", "text")
+                    message_id = data.get("message_id")
 
                     if message_content:
                         # Получаем информацию о пользователе из БД
@@ -309,8 +310,26 @@ async def websocket_handler(request):
                             logger.info(
                                 f"Медиа-сообщение получено (уже сохранено при загрузке): {message_content[:50]}..."
                             )
-                            # Используем текущее время для сообщения
-                            message_datetime = datetime.now(timezone.utc).isoformat()
+                            stored_message = None
+                            if message_id is not None:
+                                try:
+                                    stored_message = db.get_message_by_id(int(message_id))
+                                except (TypeError, ValueError):
+                                    stored_message = None
+                            if (
+                                not stored_message
+                                or stored_message.get("user_uuid") != user_uuid
+                                or stored_message.get("content") != message_content
+                            ):
+                                stored_message = db.get_latest_media_message(
+                                    message_content, user_uuid
+                                )
+                            if stored_message:
+                                message_id = stored_message["id"]
+                                message_datetime = stored_message["datetime"]
+                            else:
+                                message_id = None
+                                message_datetime = datetime.now(timezone.utc).isoformat()
                         else:
                             # Для текстовых сообщений сохраняем в БД
                             try:
@@ -324,15 +343,15 @@ async def websocket_handler(request):
                                 logger.info(f"Ошибка сохранения сообщения: {e}")
                                 return
 
-                            # Получаем сохраненное сообщение из БД
-                            messages = db.get_recent_messages(1)
-                            message_datetime = None
-                            if messages and messages[0]["id"] == message_id:
-                                message_datetime = messages[0]["datetime"]
+                            stored_message = db.get_message_by_id(message_id)
+                            message_datetime = (
+                                stored_message["datetime"] if stored_message else None
+                            )
 
                         # Рассылаем сообщение всем подключенным клиентам (глобальный чат)
                         message_to_send = {
                             "type": "chat_message",
+                            "id": message_id,
                             "content": message_content,
                             "message_type": message_type_db,
                             "user_uuid": user_uuid,

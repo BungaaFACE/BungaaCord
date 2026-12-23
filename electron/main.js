@@ -151,10 +151,7 @@ async function createWindow() {
         backgroundColor: '#2c2f33'
     });
     
-    // Если приложение упаковано, смотрим в extraResources, если нет — в соседнюю папку
-    const frontendPath = app.isPackaged
-        ? path.join(process.resourcesPath, 'templates') 
-        : path.resolve(__dirname, '..', 'frontend', 'templates');
+    const frontendPath = getFrontendTemplatesPath();
 
     const indexPath = path.join(frontendPath, 'index.html'); // или как называется ваш главный файл
 
@@ -194,6 +191,36 @@ async function createWindow() {
     createMenu();
 }
 
+function getFrontendTemplatesPath() {
+    return app.isPackaged
+        ? path.join(process.resourcesPath, 'templates')
+        : path.resolve(__dirname, '..', 'frontend', 'templates');
+}
+
+function openChatPage() {
+    if (!mainWindow || !userUuid) {
+        return;
+    }
+
+    mainWindow.loadFile(path.join(getFrontendTemplatesPath(), 'index.html'), {
+        query: {
+            user: userUuid
+        }
+    });
+}
+
+function openAdminPanel() {
+    if (!mainWindow || !userUuid) {
+        return;
+    }
+
+    mainWindow.loadFile(path.join(getFrontendTemplatesPath(), 'admin.html'), {
+        query: {
+            user: userUuid
+        }
+    });
+}
+
 function createMenu() {
     const template = [
         {
@@ -216,6 +243,7 @@ function createMenu() {
                     click: async () => {
                         const newUuid = await requestUserUuid();
                         if (newUuid && mainWindow) {
+                            userUuid = newUuid;
                             const frontendPath = app.isPackaged
                                 ? path.join(process.resourcesPath, 'templates') 
                                 : path.resolve(__dirname, '..', 'frontend', 'templates');
@@ -273,6 +301,21 @@ function createMenu() {
                         if (mainWindow) {
                             mainWindow.webContents.toggleDevTools();
                         }
+                    }
+                },
+                {
+                    type: 'separator'
+                },
+                {
+                    label: 'Админ-панель',
+                    click: () => {
+                        openAdminPanel();
+                    }
+                },
+                {
+                    label: 'Вернуться в чат',
+                    click: () => {
+                        openChatPage();
                     }
                 }
             ]

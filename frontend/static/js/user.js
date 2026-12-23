@@ -1,4 +1,18 @@
 
+function openAdminPanel() {
+    const userUUID = window.currentUserUUID || currentUserUUID;
+    if (!userUUID) {
+        return;
+    }
+
+    if (window.electronAPI) {
+        window.location.href = `admin.html?user=${encodeURIComponent(userUUID)}`;
+        return;
+    }
+
+    window.location.href = `/admin?user=${encodeURIComponent(userUUID)}`;
+}
+
 // Получение параметров из URL
 function getQueryParams() {
     const params = {};
@@ -84,6 +98,18 @@ async function loadCurrentUser() {
             // Сохраняем данные пользователя в глобальной области для chatManager
             window.currentUserUUID = currentUserUUID;
             window.currentUsername = currentUsername;
+            window.currentUserIsAdmin = !!data.user.is_admin;
+
+            const adminPanelIcon = document.getElementById('adminPanelIcon');
+            if (adminPanelIcon) {
+                if (window.currentUserIsAdmin) {
+                    adminPanelIcon.style.display = '';
+                    adminPanelIcon.onclick = () => openAdminPanel();
+                } else {
+                    adminPanelIcon.style.display = 'none';
+                    adminPanelIcon.onclick = null;
+                }
+            }
             
             // Если chatManager уже создан, обновляем его данные
             if (window.chatManager) {

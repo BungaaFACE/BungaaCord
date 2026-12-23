@@ -1,5 +1,6 @@
 from aiohttp import web
 from database import db
+from handlers.websocket import broadcast_to_server
 
 
 async def admin_handler(request):
@@ -111,6 +112,51 @@ async def delete_user(request):
                 "status": "error",
                 "error": "User not found"
             }, status=404)
+
+    except Exception as e:
+        return web.json_response({
+            "status": "error",
+            "error": str(e)
+        }, status=500)
+
+
+async def delete_message(request):
+    """Удалить сообщение чата (только для админов)"""
+    try:
+        message_id_raw = request.query.get('id', None)
+
+        if not message_id_raw:
+            return web.json_response({
+                "status": "error",
+                "error": "Message ID is required"
+            }, status=400)
+
+        try:
+            message_id = int(message_id_raw)
+        except (TypeError, ValueError):
+            return web.json_response({
+                "status": "error",
+                "error": "Invalid message ID"
+            }, status=400)
+
+        deleted = db.delete_message(message_id)
+
+        if not deleted:
+            return web.json_response({
+                "status": "error",
+                "error": "Message not found"
+            }, status=404)
+
+        await broadcast_to_server({
+            "type": "chat_message_deleted",
+            "message_id": message_id
+        })
+
+        return web.json_response({
+            "status": "ok",
+            "message": "Message deleted successfully",
+            "message_id": message_id
+        })
 
     except Exception as e:
         return web.json_response({

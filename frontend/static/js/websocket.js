@@ -105,6 +105,12 @@ async function handleServerMessage(data) {
             }
             window.chatManager.handleChatMessage(data);
             break;
+
+        case 'chat_message_deleted':
+            if (window.chatManager) {
+                window.chatManager.removeMessage(data.message_id);
+            }
+            break;
             
         case 'ping':
             sendWsMessage({type: 'pong'})

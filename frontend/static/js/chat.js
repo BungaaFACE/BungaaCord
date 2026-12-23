@@ -221,6 +221,7 @@ class ChatManager {
                         type: 'chat_message',
                         content: data.file.url,
                         message_type: 'media',
+                        message_id: data.file.id,
                         user_uuid: this.currentUserUUID
                     }));
                     console.log('✓ Медиа-сообщение отправлено в глобальный чат');
@@ -244,6 +245,9 @@ class ChatManager {
     createMessageElement(messageData) {
         const messageDiv = document.createElement('div');
         messageDiv.className = 'chat-message';
+        if (messageData.id != null) {
+            messageDiv.dataset.messageId = String(messageData.id);
+        }
         
         // Проверяем, свое ли это сообщение
         const isOwn = messageData.isOwn || (messageData.user_uuid === this.currentUserUUID);
@@ -277,9 +281,27 @@ class ChatManager {
         content.className = 'chat-message-content';
         
         // Имя пользователя
+        const header = document.createElement('div');
+        header.className = 'chat-message-header';
+
         const username = document.createElement('div');
         username.className = 'chat-message-username';
         username.textContent = messageData.username || 'Unknown';
+        header.appendChild(username);
+
+        if (window.currentUserIsAdmin && messageData.id != null) {
+            const deleteBtn = document.createElement('button');
+            deleteBtn.type = 'button';
+            deleteBtn.className = 'chat-message-delete';
+            deleteBtn.title = 'Удалить сообщение';
+            deleteBtn.textContent = 'Удалить';
+            deleteBtn.addEventListener('click', (event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                this.deleteMessage(messageData.id);
+            });
+            header.appendChild(deleteBtn);
+        }
         
         // Текст/медиа
         const text = document.createElement('div');
@@ -291,7 +313,7 @@ class ChatManager {
         const messageTime = new Date(messageData.datetime);
         time.textContent = chatDateFormatter.format(messageTime);
         
-        content.appendChild(username);
+        content.appendChild(header);
         
         // Если это медиа-сообщение
         if (messageData.type === 'media' || messageData.message_type === 'media') {
@@ -471,6 +493,7 @@ class ChatManager {
         const isOwn = (data.user_uuid === this.currentUserUUID);
         
         this.displayMessage({
+            id: data.id,
             type: data.message_type,
             content: data.content,
             username: data.username,
@@ -489,6 +512,48 @@ class ChatManager {
         this.messageSound.play().catch((error) => {
             console.log('Не удалось воспроизвести звук сообщения:', error);
         });
+    }
+
+    async deleteMessage(messageId) {
+        if (!window.currentUserIsAdmin || messageId == null) {
+            return;
+        }
+
+        const confirmed = confirm('Удалить это сообщение?');
+        if (!confirmed) {
+            return;
+        }
+
+        try {
+            const response = await fetch(
+                `${window.BACKEND_URL}/admin/api/messages?user=${this.currentUserUUID}&id=${messageId}`,
+                { method: 'DELETE' }
+            );
+            const data = await response.json().catch(() => ({}));
+
+            if (!response.ok || data.status !== 'ok') {
+                this.showSystemMessage(data.error || 'Не удалось удалить сообщение');
+                return;
+            }
+
+            this.removeMessage(messageId);
+        } catch (error) {
+            console.error('Ошибка удаления сообщения:', error);
+            this.showSystemMessage('Не удалось удалить сообщение');
+        }
+    }
+
+    removeMessage(messageId) {
+        if (messageId == null) {
+            return;
+        }
+
+        const messageElement = this.chatMessages.querySelector(
+            `[data-message-id="${String(messageId)}"]`
+        );
+        if (messageElement) {
+            messageElement.remove();
+        }
     }
     
     // Метод для очистки ресурсов
