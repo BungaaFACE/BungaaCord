@@ -11,6 +11,7 @@ PROTOCOL = os.getenv('PROTOCOL', 'https').lower()
 HOST = os.getenv('HOST', '0.0.0.0')
 PORT = int(os.getenv('PORT', '8080'))
 MAX_CHAT_MESSAGES = int(os.getenv('MAX_CHAT_MESSAGES', '50'))
+MAX_REACTIONS_PER_USER_PER_MESSAGE = 4
 MAX_UPLOAD_SIZE = 50 * 1024 * 1024
 LOG_FORMAT = '{time} | {level} | {file} | {line} | {function} | {message} | {extra}'
 LOG_FILEPATH = os.getenv('LOG_FILEPATH', '/data/logs/backend_bungaacord.log')

@@ -7,7 +7,7 @@ import json
 import os
 import time
 from aiohttp import web
-from config import CURRENT_DIR, MAX_UPLOAD_SIZE, TURN_SECRET_KEY
+from config import CURRENT_DIR, MAX_REACTIONS_PER_USER_PER_MESSAGE, MAX_UPLOAD_SIZE, TURN_SECRET_KEY
 from database import db
 from handlers.websocket import broadcast_to_server
 from PIL import Image
@@ -505,7 +505,15 @@ async def toggle_message_reaction(request):
                 "error": "Unsupported reaction"
             }, status=400)
 
-        reactions = db.toggle_message_reaction(message_id, user_uuid, emoji)
+        try:
+            reactions = db.toggle_message_reaction(message_id, user_uuid, emoji)
+        except ValueError as error:
+            if str(error) == 'reaction_limit':
+                return web.json_response({
+                    "status": "error",
+                    "error": f"Можно поставить не больше {MAX_REACTIONS_PER_USER_PER_MESSAGE} реакций на одно сообщение"
+                }, status=400)
+            raise
         payload = {
             "type": "chat_message_reaction",
             "message_id": message_id,

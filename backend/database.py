@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from typing import Optional, List, Dict, Any
 from loguru import logger
 
-from config import MAX_CHAT_MESSAGES, CURRENT_DIR
+from config import MAX_CHAT_MESSAGES, CURRENT_DIR, MAX_REACTIONS_PER_USER_PER_MESSAGE
 
 
 class Database:
@@ -548,6 +548,17 @@ class Database:
         if existing:
             cursor.execute('DELETE FROM MessageReactions WHERE id = ?', (existing['id'],))
         else:
+            cursor.execute(
+                '''
+                SELECT COUNT(*) AS reaction_count
+                FROM MessageReactions
+                WHERE message_id = ? AND user_uuid = ?
+                ''',
+                (message_id, user_uuid)
+            )
+            reaction_count = cursor.fetchone()['reaction_count']
+            if reaction_count >= MAX_REACTIONS_PER_USER_PER_MESSAGE:
+                raise ValueError('reaction_limit')
             cursor.execute(
                 '''
                 INSERT INTO MessageReactions (message_id, user_uuid, emoji)

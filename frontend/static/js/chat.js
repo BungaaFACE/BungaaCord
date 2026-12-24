@@ -99,6 +99,7 @@ class ChatManager {
         this.reactionPickerEmpty = null;
         this.reactionPickerButtons = [];
         this.recentReactionLimit = 26;
+        this.maxReactionsPerUser = 4;
         this.openReactionMessageId = null;
         this.defaultInputPlaceholder = this.chatInput.getAttribute('placeholder') || '';
         this.defaultSendButtonText = this.sendMessageBtn.textContent;
@@ -1677,24 +1678,53 @@ class ChatManager {
         this.resetReactionPickerSearch();
     }
 
+    getMessageReactions(messageId) {
+        const messageElement = this.chatMessages.querySelector(
+            `[data-message-id="${String(messageId)}"]`
+        );
+        const reactions = messageElement && messageElement._chatMessage
+            ? messageElement._chatMessage.reactions
+            : [];
+        return Array.isArray(reactions) ? reactions : [];
+    }
+
+    userHasReaction(messageId, emoji) {
+        return this.getMessageReactions(messageId).some((reaction) => {
+            if (!reaction || reaction.emoji !== emoji) {
+                return false;
+            }
+            const users = Array.isArray(reaction.users) ? reaction.users : [];
+            return users.some((user) => user && user.uuid === this.currentUserUUID);
+        });
+    }
+
+    countUserReactions(messageId) {
+        return this.getMessageReactions(messageId).filter((reaction) => {
+            const users = Array.isArray(reaction && reaction.users) ? reaction.users : [];
+            return users.some((user) => user && user.uuid === this.currentUserUUID);
+        }).length;
+    }
+
     async toggleMessageReaction(messageId, emoji) {
         if (messageId == null || !emoji) {
             return;
         }
 
         await this.ensureReactionEmojis();
+        const alreadyReacted = this.userHasReaction(messageId, emoji);
         if (!this.isAllowedReactionEmoji(emoji)) {
-            const messageElement = this.chatMessages.querySelector(
-                `[data-message-id="${String(messageId)}"]`
-            );
-            const existingReactions = messageElement && messageElement._chatMessage
-                ? messageElement._chatMessage.reactions
-                : [];
-            const alreadyOnMessage = Array.isArray(existingReactions)
-                && existingReactions.some((reaction) => reaction && reaction.emoji === emoji);
+            const existingReactions = this.getMessageReactions(messageId);
+            const alreadyOnMessage = existingReactions.some((reaction) => reaction && reaction.emoji === emoji);
             if (!alreadyOnMessage) {
                 return;
             }
+        }
+
+        if (!alreadyReacted && this.countUserReactions(messageId) >= this.maxReactionsPerUser) {
+            this.showSystemMessage(
+                `Можно поставить не больше ${this.maxReactionsPerUser} реакций на одно сообщение`
+            );
+            return;
         }
 
         try {
