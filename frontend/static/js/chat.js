@@ -85,6 +85,10 @@ class ChatManager {
         this.stickChatToBottom = true;
         this.chatBottomThreshold = 48;
         this.hasUnreadBelow = false;
+        this.chatUserScroll = false;
+        this.chatPointerActive = false;
+        this.chatUserScrollTimer = null;
+        this.chatContentResizeObserver = null;
         this.reactionEmojis = [];
         this.reactionEmojiSet = new Set();
         this.reactionEmojisPromise = null;
@@ -100,6 +104,7 @@ class ChatManager {
         this.defaultSendButtonText = this.sendMessageBtn.textContent;
         
         this.initEventListeners();
+        this.initChatContentObserver();
         this.loadRecentMessages();
         this.ensureReactionEmojis();
         this.ensureReactionKeywords();
@@ -179,7 +184,18 @@ class ChatManager {
         this.chatMessages.addEventListener('scroll', () => {
             this.closeMessageMenus();
             this.closeReactionPicker();
-            this.syncChatStickToBottom();
+            this.handleChatScroll();
+        });
+        this.chatMessages.addEventListener('wheel', () => this.markChatUserScroll(), { passive: true });
+        this.chatMessages.addEventListener('touchmove', () => this.markChatUserScroll(), { passive: true });
+        this.chatMessages.addEventListener('pointerdown', () => {
+            this.chatPointerActive = true;
+        });
+        window.addEventListener('pointerup', () => {
+            this.chatPointerActive = false;
+        });
+        window.addEventListener('pointercancel', () => {
+            this.chatPointerActive = false;
         });
 
         if (this.chatScrollBottomBtn) {
@@ -504,6 +520,7 @@ class ChatManager {
     displayMessage(messageData) {
         const messageElement = this.createMessageElement(messageData);
         this.chatMessages.appendChild(messageElement);
+        this.observeChatContentElement(messageElement);
         const shouldMarkUnread = !this.stickChatToBottom;
         this.scrollToBottom();
         if (shouldMarkUnread) {
@@ -700,12 +717,12 @@ class ChatManager {
             mediaContainer.className = 'chat-media';
 
             const img = document.createElement('img');
-            img.src = `${window.BACKEND_URL}${mediaUrl}`;
             img.alt = 'Изображение';
             img.loading = 'lazy';
             img.addEventListener('load', () => {
-                this.scrollToBottom();
+                this.pinChatToBottomAfterLayout();
             }, { once: true });
+            img.src = `${window.BACKEND_URL}${mediaUrl}`;
             img.addEventListener('click', () => this.showModal(`${window.BACKEND_URL}${mediaUrl}`));
 
             mediaContainer.appendChild(img);
@@ -718,16 +735,16 @@ class ChatManager {
             mediaContainer.className = 'chat-media';
 
             const video = document.createElement('video');
-            video.src = `${window.BACKEND_URL}${mediaUrl}`;
             video.controls = true;
             video.autoplay = false;
             video.preload = 'metadata';
-
-            if (video.readyState < 2) {
-                video.addEventListener('loadeddata', () => {
-                    this.scrollToBottom();
-                }, { once: true });
-            }
+            video.addEventListener('loadedmetadata', () => {
+                this.pinChatToBottomAfterLayout();
+            }, { once: true });
+            video.addEventListener('loadeddata', () => {
+                this.pinChatToBottomAfterLayout();
+            }, { once: true });
+            video.src = `${window.BACKEND_URL}${mediaUrl}`;
 
             mediaContainer.appendChild(video);
             container.appendChild(mediaContainer);
@@ -799,7 +816,76 @@ class ChatManager {
             </div>
         `;
         this.chatMessages.appendChild(messageDiv);
+        this.observeChatContentElement(messageDiv);
         this.scrollToBottom();
+    }
+
+    initChatContentObserver() {
+        if (typeof ResizeObserver !== 'function' || !this.chatMessages) {
+            return;
+        }
+
+        this.chatContentResizeObserver = new ResizeObserver(() => {
+            if (this.stickChatToBottom) {
+                this.scrollToBottom({ force: true });
+                return;
+            }
+            this.updateChatScrollBottomButton();
+        });
+        this.chatContentResizeObserver.observe(this.chatMessages);
+    }
+
+    observeChatContentElement(element) {
+        if (this.chatContentResizeObserver && element) {
+            this.chatContentResizeObserver.observe(element);
+        }
+    }
+
+    resetChatContentObserver() {
+        if (!this.chatContentResizeObserver) {
+            return;
+        }
+        this.chatContentResizeObserver.disconnect();
+        this.chatContentResizeObserver.observe(this.chatMessages);
+        Array.from(this.chatMessages.children).forEach((child) => {
+            this.chatContentResizeObserver.observe(child);
+        });
+    }
+
+    markChatUserScroll() {
+        this.chatUserScroll = true;
+        if (this.chatUserScrollTimer) {
+            clearTimeout(this.chatUserScrollTimer);
+        }
+        this.chatUserScrollTimer = setTimeout(() => {
+            this.chatUserScroll = false;
+            this.chatUserScrollTimer = null;
+        }, 180);
+    }
+
+    isChatUserScrolling() {
+        return this.chatUserScroll || this.chatPointerActive;
+    }
+
+    handleChatScroll() {
+        if (this.isChatUserScrolling()) {
+            this.syncChatStickToBottom();
+            return;
+        }
+
+        if (this.stickChatToBottom && !this.isChatNearBottom()) {
+            this.scrollToBottom({ force: true });
+            return;
+        }
+
+        this.syncChatStickToBottom();
+    }
+
+    pinChatToBottomAfterLayout() {
+        this.scrollToBottom();
+        requestAnimationFrame(() => {
+            this.scrollToBottom();
+        });
     }
     
     isChatNearBottom() {
@@ -1026,6 +1112,8 @@ class ChatManager {
             if (data.status === 'ok') {
                 // Очищаем чат
                 this.chatMessages.innerHTML = '';
+                this.resetChatContentObserver();
+                this.stickChatToBottom = true;
                 
                 // Загружаем сообщения в обратном порядке (самые старые сначала)
                 const messages = data.messages.reverse();
@@ -1037,6 +1125,7 @@ class ChatManager {
                     this.displayMessage(this.normalizeMessageData(msg));
                 });
                 this.scrollToBottom({ force: true });
+                this.pinChatToBottomAfterLayout();
             }
         } catch (error) {
             console.error('Failed to load messages:', error);
@@ -1833,9 +1922,11 @@ class ChatManager {
         if (!messageElement) {
             return;
         }
+        this.stickChatToBottom = false;
         messageElement.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
         messageElement.classList.add('reply-target');
         window.setTimeout(() => {
+            this.syncChatStickToBottom();
             messageElement.classList.remove('reply-target');
         }, 1200);
     }
@@ -1943,7 +2034,9 @@ class ChatManager {
         );
         if (messageElement) {
             messageElement.classList.add('editing');
+            this.stickChatToBottom = false;
             messageElement.scrollIntoView({ block: 'nearest' });
+            this.syncChatStickToBottom();
         }
     }
 
