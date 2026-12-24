@@ -111,6 +111,18 @@ async function handleServerMessage(data) {
                 window.chatManager.removeMessage(data.message_id);
             }
             break;
+
+        case 'chat_message_edited':
+            if (window.chatManager) {
+                window.chatManager.applyEditedMessage(data);
+            }
+            break;
+
+        case 'chat_message_reaction':
+            if (window.chatManager) {
+                window.chatManager.applyMessageReactions(data.message_id, data.reactions);
+            }
+            break;
             
         case 'ping':
             sendWsMessage({type: 'pong'})

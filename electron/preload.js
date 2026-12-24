@@ -8,6 +8,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
     
     // Получение UUID пользователя
     getUserUuid: () => ipcRenderer.invoke('get-user-uuid'),
+    copyImagePng: (bytes) => ipcRenderer.invoke('copy-image-png', bytes),
     
     // Диалоговые окна
     showMessage: (options) => ipcRenderer.invoke('show-message-box', options),

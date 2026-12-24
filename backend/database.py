@@ -1,4 +1,5 @@
 # database.py
+import json
 import sqlite3
 import os
 from datetime import datetime, timezone
@@ -49,6 +50,8 @@ class Database:
                 content TEXT NOT NULL,
                 datetime TEXT NOT NULL,
                 user_uuid TEXT,
+                edited INTEGER NOT NULL DEFAULT 0,
+                reply_to INTEGER,
                 FOREIGN KEY (user_uuid) REFERENCES Users (uuid)
             )
         ''')
@@ -58,6 +61,18 @@ class Database:
             CREATE TABLE IF NOT EXISTS VoiceRooms (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 name TEXT UNIQUE NOT NULL
+            )
+        ''')
+
+        cursor.execute('''
+            CREATE TABLE IF NOT EXISTS MessageReactions (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                message_id INTEGER NOT NULL,
+                user_uuid TEXT NOT NULL,
+                emoji TEXT NOT NULL,
+                UNIQUE(message_id, user_uuid, emoji),
+                FOREIGN KEY (message_id) REFERENCES Messages (id),
+                FOREIGN KEY (user_uuid) REFERENCES Users (uuid)
             )
         ''')
 
@@ -112,7 +127,7 @@ class Database:
             logger.info(f"Пользователь {username} уже существует в базе данных")
             return False
 
-    def add_message(self, message_type: str, content: str, user_uuid: Optional[str] = None) -> int:
+    def add_message(self, message_type: str, content: str, user_uuid: Optional[str] = None, reply_to: Optional[int] = None) -> int:
         """Добавить сообщение в таблицу Messages"""
         if not self.conn:
             self.connect()
@@ -122,8 +137,8 @@ class Database:
         # Добавляем новое сообщение
         datetime_str = datetime.now(timezone.utc).isoformat()
         cursor.execute(
-            'INSERT INTO Messages (type, content, datetime, user_uuid) VALUES (?, ?, ?, ?)',
-            (message_type, content, datetime_str, user_uuid)
+            'INSERT INTO Messages (type, content, datetime, user_uuid, reply_to) VALUES (?, ?, ?, ?, ?)',
+            (message_type, content, datetime_str, user_uuid, reply_to)
         )
 
         message_id = cursor.lastrowid
@@ -157,11 +172,9 @@ class Database:
             messages_to_delete = cursor.fetchall()
 
             for message in messages_to_delete:
-                # Если это медиа-сообщение, удаляем файл
-                if message['type'] == 'media':
-                    file_path = message['content']
-                    self._delete_media_file(file_path)
+                self._delete_message_media_files(message)
 
+                cursor.execute('DELETE FROM MessageReactions WHERE message_id = ?', (message['id'],))
                 # Удаляем запись из базы данных
                 cursor.execute('DELETE FROM Messages WHERE id = ?', (message['id'],))
 
@@ -183,6 +196,63 @@ class Database:
                 logger.info(f"Медиа файл удален: {file_path}")
         except Exception as e:
             logger.info(f"Ошибка при удалении медиа файла {file_path}: {e}")
+
+    def get_message_media_paths(self, message: Dict[str, Any]) -> List[str]:
+        """Получить пути медиафайлов, связанных с сообщением"""
+        message_type = message.get('type')
+        content = message.get('content') or ''
+
+        if message_type == 'media':
+            return [content] if content else []
+
+        if message_type != 'mixed':
+            return []
+
+        try:
+            payload = json.loads(content)
+        except (TypeError, ValueError, json.JSONDecodeError):
+            return []
+
+        attachments = payload.get('attachments') if isinstance(payload, dict) else None
+        if not isinstance(attachments, list):
+            return []
+
+        paths = []
+        for attachment in attachments:
+            if isinstance(attachment, dict):
+                url = attachment.get('url')
+            else:
+                url = attachment
+            if isinstance(url, str) and url:
+                paths.append(url)
+        return paths
+
+    def _delete_message_media_files(self, message: Dict[str, Any]):
+        """Удалить все медиафайлы сообщения"""
+        for file_path in self.get_message_media_paths(message):
+            self._delete_media_file(file_path)
+
+    def media_url_exists(self, media_url: str) -> bool:
+        """Проверить, что URL указывает на существующий файл в static/media"""
+        if not isinstance(media_url, str):
+            return False
+        if not media_url.startswith('/static/media/') or '..' in media_url:
+            return False
+
+        file_path = '.' + media_url
+        return os.path.isfile(file_path)
+
+    def is_media_url_referenced(self, media_url: str) -> bool:
+        """Проверить, используется ли медиафайл хотя бы в одном сообщении"""
+        if not self.conn:
+            self.connect()
+
+        cursor = self.conn.cursor()
+        cursor.execute("SELECT id, type, content FROM Messages WHERE type IN ('media', 'mixed')")
+        for row in cursor.fetchall():
+            if media_url in self.get_message_media_paths(dict(row)):
+                return True
+        return False
 
     def get_user_by_uuid(self, uuid: str) -> Optional[Dict[str, Any]]:
         """Получить пользователя по UUID"""
@@ -283,15 +353,33 @@ class Database:
         if not message:
             return None
 
-        if message['type'] == 'media':
-            self._delete_media_file(message['content'])
+        self._delete_message_media_files(message)
 
         cursor = self.conn.cursor()
+        cursor.execute('DELETE FROM MessageReactions WHERE message_id = ?', (message_id,))
         cursor.execute('DELETE FROM Messages WHERE id = ?', (message_id,))
         self.conn.commit()
 
         logger.info(f"Сообщение {message_id} удалено из базы данных")
         return message
+
+    def update_message(self, message_id: int, message_type: str, content: str) -> Optional[Dict[str, Any]]:
+        """Обновить тип и содержимое сообщения"""
+        if not self.conn:
+            self.connect()
+
+        cursor = self.conn.cursor()
+        cursor.execute(
+            'UPDATE Messages SET type = ?, content = ?, edited = 1 WHERE id = ?',
+            (message_type, content, message_id)
+        )
+        self.conn.commit()
+
+        if cursor.rowcount == 0:
+            return None
+
+        logger.info(f"Сообщение {message_id} обновлено в базе данных")
+        return self.get_message_by_id(message_id)
 
     def delete_user(self, uuid: str) -> bool:
         """Удалить пользователя по UUID"""
@@ -370,13 +458,103 @@ class Database:
             logger.info("Комната 'General' уже существует")
 
     def migrate_database(self):
-        """Миграция базы данных для добавления столбца avatar"""
+        """Миграция базы данных для добавления столбца edited"""
         if not self.conn:
             self.connect()
 
-        # cursor = self.conn.cursor()
+        cursor = self.conn.cursor()
+        cursor.execute('PRAGMA table_info(Messages)')
+        columns = [row['name'] for row in cursor.fetchall()]
+        if 'edited' not in columns:
+            cursor.execute('ALTER TABLE Messages ADD COLUMN edited INTEGER NOT NULL DEFAULT 0')
+            self.conn.commit()
+            logger.info("В таблицу Messages добавлен столбец edited")
+        if 'reply_to' not in columns:
+            cursor.execute('ALTER TABLE Messages ADD COLUMN reply_to INTEGER')
+            self.conn.commit()
+            logger.info("В таблицу Messages добавлен столбец reply_to")
 
-        pass
+        cursor.execute('''
+            CREATE TABLE IF NOT EXISTS MessageReactions (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                message_id INTEGER NOT NULL,
+                user_uuid TEXT NOT NULL,
+                emoji TEXT NOT NULL,
+                UNIQUE(message_id, user_uuid, emoji),
+                FOREIGN KEY (message_id) REFERENCES Messages (id),
+                FOREIGN KEY (user_uuid) REFERENCES Users (uuid)
+            )
+        ''')
+        self.conn.commit()
+
+    def _group_reaction_rows(self, rows) -> Dict[int, List[Dict[str, Any]]]:
+        grouped: Dict[int, Dict[str, Dict[str, Any]]] = {}
+        for row in rows:
+            message_id = row['message_id']
+            emoji = row['emoji']
+            grouped.setdefault(message_id, {})
+            if emoji not in grouped[message_id]:
+                grouped[message_id][emoji] = {
+                    'emoji': emoji,
+                    'count': 0,
+                    'users': [],
+                }
+            grouped[message_id][emoji]['count'] += 1
+            grouped[message_id][emoji]['users'].append({
+                'uuid': row['user_uuid'],
+                'username': row['username'] or 'Unknown',
+            })
+
+        return {
+            message_id: list(emojis.values())
+            for message_id, emojis in grouped.items()
+        }
+
+    def get_reactions_for_messages(self, message_ids: List[int]) -> Dict[int, List[Dict[str, Any]]]:
+        if not self.conn:
+            self.connect()
+        if not message_ids:
+            return {}
+
+        placeholders = ','.join('?' for _ in message_ids)
+        cursor = self.conn.cursor()
+        cursor.execute(f'''
+            SELECT R.message_id, R.emoji, R.user_uuid, U.username
+            FROM MessageReactions R
+            LEFT JOIN Users U ON U.uuid = R.user_uuid
+            WHERE R.message_id IN ({placeholders})
+            ORDER BY R.id ASC
+        ''', tuple(message_ids))
+        return self._group_reaction_rows(cursor.fetchall())
+
+    def get_message_reactions(self, message_id: int) -> List[Dict[str, Any]]:
+        return self.get_reactions_for_messages([message_id]).get(message_id, [])
+
+    def toggle_message_reaction(self, message_id: int, user_uuid: str, emoji: str) -> List[Dict[str, Any]]:
+        if not self.conn:
+            self.connect()
+
+        cursor = self.conn.cursor()
+        cursor.execute(
+            '''
+            SELECT id FROM MessageReactions
+            WHERE message_id = ? AND user_uuid = ? AND emoji = ?
+            ''',
+            (message_id, user_uuid, emoji)
+        )
+        existing = cursor.fetchone()
+        if existing:
+            cursor.execute('DELETE FROM MessageReactions WHERE id = ?', (existing['id'],))
+        else:
+            cursor.execute(
+                '''
+                INSERT INTO MessageReactions (message_id, user_uuid, emoji)
+                VALUES (?, ?, ?)
+                ''',
+                (message_id, user_uuid, emoji)
+            )
+        self.conn.commit()
+        return self.get_message_reactions(message_id)
 
     def update_user_avatar(self, uuid: str, avatar_path: str) -> bool:
         """Обновить аватарку пользователя"""

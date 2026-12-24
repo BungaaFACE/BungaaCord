@@ -66,12 +66,38 @@
 
             <!-- Чат -->
             <div class="chat-container" id="chatContainer">
-                <div class="chat-messages" id="chatMessages">
-                    <!-- Сообщения будут добавляться сюда -->
+                <div class="chat-messages-wrap">
+                    <div class="chat-messages" id="chatMessages">
+                        <!-- Сообщения будут добавляться сюда -->
+                    </div>
+                    <button type="button" class="chat-scroll-bottom" id="chatScrollBottomBtn" hidden title="Вниз" aria-label="Прокрутить чат вниз">
+                        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                            <path d="M6 9l6 6 6-6"></path>
+                        </svg>
+                        <span class="chat-scroll-bottom-unread" id="chatScrollBottomUnread" hidden></span>
+                    </button>
+                    <div class="chat-reaction-picker" id="chatReactionPicker" hidden></div>
                 </div>
                 <div class="chat-input-container">
+                    <div class="chat-edit-banner" id="chatEditBanner" hidden>
+                        <div class="chat-edit-banner-text">
+                            <span class="chat-edit-banner-title">Редактирование сообщения</span>
+                            <span class="chat-edit-banner-preview" id="chatEditBannerPreview"></span>
+                        </div>
+                        <button type="button" class="chat-edit-cancel" id="chatEditCancelBtn" title="Отменить редактирование" aria-label="Отменить редактирование">✕</button>
+                    </div>
+                    <div class="chat-edit-banner chat-reply-banner" id="chatReplyBanner" hidden>
+                        <div class="chat-edit-banner-text">
+                            <span class="chat-edit-banner-title">Ответ на сообщение</span>
+                            <span class="chat-edit-banner-preview" id="chatReplyBannerPreview"></span>
+                        </div>
+                        <button type="button" class="chat-edit-cancel" id="chatReplyCancelBtn" title="Отменить ответ" aria-label="Отменить ответ">✕</button>
+                    </div>
                     <div class="chat-input-wrapper">
-                        <textarea id="chatInput" placeholder="Введите сообщение... (Ctrl+V для вставки изображения/видео)" rows="3"></textarea>
+                        <div class="chat-input-box" id="chatInputBox">
+                            <textarea id="chatInput" placeholder="Введите сообщение... (Ctrl+V для вставки изображения/видео)" rows="3"></textarea>
+                            <div class="chat-attachments" id="chatAttachments" hidden></div>
+                        </div>
                         <div class="chat-buttons">
                             <button id="attachFileBtn" class="attach-btn" title="Прикрепить файл">📎</button>
                             <button id="sendMessageBtn" class="send-btn">Отправить</button>
@@ -80,7 +106,7 @@
                     <input type="file" id="fileInput" accept="image/*,video/*" multiple style="display: none;">
                 </div>
                 <div class="drag-overlay" id="dragOverlay" style="display: none;">
-                    <span class="drag-hint">Перетащите и отпустите файл для отправки</span>
+                    <span class="drag-hint">Перетащите и отпустите файл, чтобы прикрепить его к сообщению</span>
                 </div>
             </div>
         </div>
@@ -88,9 +114,38 @@
     
     <!-- Модальное окно для полноразмерных изображений -->
     <div id="imageModal" class="modal">
-        <span class="close">&times;</span>
-        <img class="modal-content" id="modalImage">
-        <div id="caption"></div>
+        <div class="image-modal-toolbar" id="imageModalToolbar">
+            <button type="button" class="image-modal-btn" id="modalCopyBtn" title="Скопировать картинку" aria-label="Скопировать картинку">
+                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                    <rect x="8" y="8" width="11" height="11" rx="2"></rect>
+                    <path d="M6 16H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                </svg>
+            </button>
+            <button type="button" class="image-modal-btn" id="modalZoomInBtn" title="Приблизить" aria-label="Приблизить">
+                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                    <circle cx="11" cy="11" r="6.5"></circle>
+                    <path d="M16 16l5 5"></path>
+                    <path d="M11 8.5v5"></path>
+                    <path d="M8.5 11h5"></path>
+                </svg>
+            </button>
+            <button type="button" class="image-modal-btn" id="modalZoomOutBtn" title="Отдалить" aria-label="Отдалить">
+                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                    <circle cx="11" cy="11" r="6.5"></circle>
+                    <path d="M16 16l5 5"></path>
+                    <path d="M8.5 11h5"></path>
+                </svg>
+            </button>
+        </div>
+        <button type="button" class="image-modal-btn image-modal-close" id="modalCloseBtn" title="Закрыть" aria-label="Закрыть">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                <path d="M6 6l12 12"></path>
+                <path d="M18 6L6 18"></path>
+            </svg>
+        </button>
+        <div class="image-modal-stage" id="imageModalStage">
+            <img class="modal-content" id="modalImage" draggable="false">
+        </div>
     </div>
     
     <!-- Модальное окно настроек -->

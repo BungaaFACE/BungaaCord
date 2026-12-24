@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog, Menu, session, desktopCapturer, globalShortcut } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, Menu, session, desktopCapturer, globalShortcut, clipboard, nativeImage } = require('electron');
 const path = require('path');
 const { autoUpdater } = require('electron-updater');
 const log = require('electron-log');
@@ -355,6 +355,15 @@ ipcMain.on('get-app-version', (event) => {
 
 ipcMain.on('get-user-uuid', (event) => {
     event.reply('get-user-uuid', userUuid);
+});
+
+ipcMain.handle('copy-image-png', async (event, bytes) => {
+    const image = nativeImage.createFromBuffer(Buffer.from(bytes));
+    if (image.isEmpty()) {
+        throw new Error('Не удалось подготовить картинку');
+    }
+    clipboard.writeImage(image);
+    return true;
 });
 
 ipcMain.on('show-message-box', async (event, options) => {

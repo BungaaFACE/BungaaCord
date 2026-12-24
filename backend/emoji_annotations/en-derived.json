@@ -1,0 +1,3054 @@
+{
+  "annotationsDerived": {
+    "identity": {
+      "language": "en"
+    },
+    "annotations": {
+      "🧑‍🦰": {
+        "default": [
+          "adult",
+          "person",
+          "red hair"
+        ],
+        "tts": [
+          "person: red hair"
+        ]
+      },
+      "🧑‍🦱": {
+        "default": [
+          "adult",
+          "curly hair",
+          "person"
+        ],
+        "tts": [
+          "person: curly hair"
+        ]
+      },
+      "🧑‍🦳": {
+        "default": [
+          "adult",
+          "person",
+          "white hair"
+        ],
+        "tts": [
+          "person: white hair"
+        ]
+      },
+      "🧑‍🦲": {
+        "default": [
+          "adult",
+          "bald",
+          "person"
+        ],
+        "tts": [
+          "person: bald"
+        ]
+      },
+      "👨‍🦰": {
+        "default": [
+          "adult",
+          "bro",
+          "man",
+          "red hair"
+        ],
+        "tts": [
+          "man: red hair"
+        ]
+      },
+      "👨‍🦱": {
+        "default": [
+          "adult",
+          "bro",
+          "curly hair",
+          "man"
+        ],
+        "tts": [
+          "man: curly hair"
+        ]
+      },
+      "👨‍🦳": {
+        "default": [
+          "adult",
+          "bro",
+          "man",
+          "white hair"
+        ],
+        "tts": [
+          "man: white hair"
+        ]
+      },
+      "👨‍🦲": {
+        "default": [
+          "adult",
+          "bald",
+          "bro",
+          "man"
+        ],
+        "tts": [
+          "man: bald"
+        ]
+      },
+      "👩‍🦰": {
+        "default": [
+          "adult",
+          "lady",
+          "red hair",
+          "woman"
+        ],
+        "tts": [
+          "woman: red hair"
+        ]
+      },
+      "👩‍🦱": {
+        "default": [
+          "adult",
+          "curly hair",
+          "lady",
+          "woman"
+        ],
+        "tts": [
+          "woman: curly hair"
+        ]
+      },
+      "👩‍🦳": {
+        "default": [
+          "adult",
+          "lady",
+          "white hair",
+          "woman"
+        ],
+        "tts": [
+          "woman: white hair"
+        ]
+      },
+      "👩‍🦲": {
+        "default": [
+          "adult",
+          "bald",
+          "lady",
+          "woman"
+        ],
+        "tts": [
+          "woman: bald"
+        ]
+      },
+      "🚶‍➡": {
+        "default": [
+          "amble",
+          "facing",
+          "gait",
+          "hike",
+          "man",
+          "pace",
+          "pedestrian",
+          "person",
+          "right",
+          "stride",
+          "stroll",
+          "walk",
+          "walking"
+        ],
+        "tts": [
+          "person walking: facing right"
+        ]
+      },
+      "🚶‍♀‍➡": {
+        "default": [
+          "amble",
+          "facing",
+          "gait",
+          "hike",
+          "man",
+          "pace",
+          "pedestrian",
+          "right",
+          "stride",
+          "stroll",
+          "walk",
+          "walking",
+          "woman"
+        ],
+        "tts": [
+          "woman walking: facing right"
+        ]
+      },
+      "🚶‍♂‍➡": {
+        "default": [
+          "amble",
+          "facing",
+          "gait",
+          "hike",
+          "man",
+          "pace",
+          "pedestrian",
+          "right",
+          "stride",
+          "stroll",
+          "walk",
+          "walking"
+        ],
+        "tts": [
+          "man walking: facing right"
+        ]
+      },
+      "🧎‍➡": {
+        "default": [
+          "facing",
+          "kneel",
+          "kneeling",
+          "knees",
+          "person",
+          "right"
+        ],
+        "tts": [
+          "person kneeling: facing right"
+        ]
+      },
+      "🧎‍♀‍➡": {
+        "default": [
+          "facing",
+          "kneel",
+          "kneeling",
+          "knees",
+          "right",
+          "woman"
+        ],
+        "tts": [
+          "woman kneeling: facing right"
+        ]
+      },
+      "🧎‍♂‍➡": {
+        "default": [
+          "facing",
+          "kneel",
+          "kneeling",
+          "knees",
+          "man",
+          "right"
+        ],
+        "tts": [
+          "man kneeling: facing right"
+        ]
+      },
+      "🧑‍🦯‍➡": {
+        "default": [
+          "accessibility",
+          "blind",
+          "cane",
+          "facing",
+          "person",
+          "probing",
+          "right",
+          "white"
+        ],
+        "tts": [
+          "person with white cane: facing right"
+        ]
+      },
+      "👨‍🦯‍➡": {
+        "default": [
+          "accessibility",
+          "blind",
+          "cane",
+          "facing",
+          "man",
+          "probing",
+          "right",
+          "white"
+        ],
+        "tts": [
+          "man with white cane: facing right"
+        ]
+      },
+      "👩‍🦯‍➡": {
+        "default": [
+          "accessibility",
+          "blind",
+          "cane",
+          "facing",
+          "probing",
+          "right",
+          "white",
+          "woman"
+        ],
+        "tts": [
+          "woman with white cane: facing right"
+        ]
+      },
+      "🧑‍🦼‍➡": {
+        "default": [
+          "accessibility",
+          "facing",
+          "motorized",
+          "person",
+          "right",
+          "wheelchair"
+        ],
+        "tts": [
+          "person in motorized wheelchair: facing right"
+        ]
+      },
+      "👨‍🦼‍➡": {
+        "default": [
+          "accessibility",
+          "facing",
+          "man",
+          "motorized",
+          "right",
+          "wheelchair"
+        ],
+        "tts": [
+          "man in motorized wheelchair: facing right"
+        ]
+      },
+      "👩‍🦼‍➡": {
+        "default": [
+          "accessibility",
+          "facing",
+          "motorized",
+          "right",
+          "wheelchair",
+          "woman"
+        ],
+        "tts": [
+          "woman in motorized wheelchair: facing right"
+        ]
+      },
+      "🧑‍🦽‍➡": {
+        "default": [
+          "accessibility",
+          "facing",
+          "manual",
+          "person",
+          "right",
+          "wheelchair"
+        ],
+        "tts": [
+          "person in manual wheelchair: facing right"
+        ]
+      },
+      "👨‍🦽‍➡": {
+        "default": [
+          "accessibility",
+          "facing",
+          "man",
+          "manual",
+          "right",
+          "wheelchair"
+        ],
+        "tts": [
+          "man in manual wheelchair: facing right"
+        ]
+      },
+      "👩‍🦽‍➡": {
+        "default": [
+          "accessibility",
+          "facing",
+          "manual",
+          "right",
+          "wheelchair",
+          "woman"
+        ],
+        "tts": [
+          "woman in manual wheelchair: facing right"
+        ]
+      },
+      "🏃‍➡": {
+        "default": [
+          "facing",
+          "fast",
+          "hurry",
+          "marathon",
+          "move",
+          "person",
+          "quick",
+          "race",
+          "racing",
+          "right",
+          "run",
+          "rush",
+          "speed"
+        ],
+        "tts": [
+          "person running: facing right"
+        ]
+      },
+      "🏃‍♀‍➡": {
+        "default": [
+          "facing",
+          "fast",
+          "hurry",
+          "marathon",
+          "move",
+          "quick",
+          "race",
+          "racing",
+          "right",
+          "run",
+          "rush",
+          "speed",
+          "woman"
+        ],
+        "tts": [
+          "woman running: facing right"
+        ]
+      },
+      "🏃‍♂‍➡": {
+        "default": [
+          "facing",
+          "fast",
+          "hurry",
+          "man",
+          "marathon",
+          "move",
+          "quick",
+          "race",
+          "racing",
+          "right",
+          "run",
+          "rush",
+          "speed"
+        ],
+        "tts": [
+          "man running: facing right"
+        ]
+      },
+      "👩‍❤‍💋‍👨": {
+        "default": [
+          "anniversary",
+          "babe",
+          "bae",
+          "couple",
+          "date",
+          "dating",
+          "heart",
+          "kiss",
+          "love",
+          "man",
+          "mwah",
+          "person",
+          "romance",
+          "together",
+          "woman",
+          "xoxo"
+        ],
+        "tts": [
+          "kiss: woman, man"
+        ]
+      },
+      "👨‍❤‍💋‍👨": {
+        "default": [
+          "anniversary",
+          "babe",
+          "bae",
+          "couple",
+          "date",
+          "dating",
+          "heart",
+          "kiss",
+          "love",
+          "man",
+          "mwah",
+          "person",
+          "romance",
+          "together",
+          "xoxo"
+        ],
+        "tts": [
+          "kiss: man, man"
+        ]
+      },
+      "👩‍❤‍💋‍👩": {
+        "default": [
+          "anniversary",
+          "babe",
+          "bae",
+          "couple",
+          "date",
+          "dating",
+          "heart",
+          "kiss",
+          "love",
+          "mwah",
+          "person",
+          "romance",
+          "together",
+          "woman",
+          "xoxo"
+        ],
+        "tts": [
+          "kiss: woman, woman"
+        ]
+      },
+      "👩‍❤‍👨": {
+        "default": [
+          "anniversary",
+          "babe",
+          "bae",
+          "couple",
+          "dating",
+          "heart",
+          "kiss",
+          "love",
+          "man",
+          "person",
+          "relationship",
+          "romance",
+          "together",
+          "woman",
+          "you"
+        ],
+        "tts": [
+          "couple with heart: woman, man"
+        ]
+      },
+      "👨‍❤‍👨": {
+        "default": [
+          "anniversary",
+          "babe",
+          "bae",
+          "couple",
+          "dating",
+          "heart",
+          "kiss",
+          "love",
+          "man",
+          "person",
+          "relationship",
+          "romance",
+          "together",
+          "you"
+        ],
+        "tts": [
+          "couple with heart: man, man"
+        ]
+      },
+      "👩‍❤‍👩": {
+        "default": [
+          "anniversary",
+          "babe",
+          "bae",
+          "couple",
+          "dating",
+          "heart",
+          "kiss",
+          "love",
+          "person",
+          "relationship",
+          "romance",
+          "together",
+          "woman",
+          "you"
+        ],
+        "tts": [
+          "couple with heart: woman, woman"
+        ]
+      },
+      "👨‍👩‍👦": {
+        "default": [
+          "boy",
+          "child",
+          "family",
+          "man",
+          "woman"
+        ],
+        "tts": [
+          "family: man, woman, boy"
+        ]
+      },
+      "👨‍👩‍👧": {
+        "default": [
+          "child",
+          "family",
+          "girl",
+          "man",
+          "woman"
+        ],
+        "tts": [
+          "family: man, woman, girl"
+        ]
+      },
+      "👨‍👩‍👧‍👦": {
+        "default": [
+          "boy",
+          "child",
+          "family",
+          "girl",
+          "man",
+          "woman"
+        ],
+        "tts": [
+          "family: man, woman, girl, boy"
+        ]
+      },
+      "👨‍👩‍👦‍👦": {
+        "default": [
+          "boy",
+          "child",
+          "family",
+          "man",
+          "woman"
+        ],
+        "tts": [
+          "family: man, woman, boy, boy"
+        ]
+      },
+      "👨‍👩‍👧‍👧": {
+        "default": [
+          "child",
+          "family",
+          "girl",
+          "man",
+          "woman"
+        ],
+        "tts": [
+          "family: man, woman, girl, girl"
+        ]
+      },
+      "👨‍👨‍👦": {
+        "default": [
+          "boy",
+          "child",
+          "family",
+          "man"
+        ],
+        "tts": [
+          "family: man, man, boy"
+        ]
+      },
+      "👨‍👨‍👧": {
+        "default": [
+          "child",
+          "family",
+          "girl",
+          "man"
+        ],
+        "tts": [
+          "family: man, man, girl"
+        ]
+      },
+      "👨‍👨‍👧‍👦": {
+        "default": [
+          "boy",
+          "child",
+          "family",
+          "girl",
+          "man"
+        ],
+        "tts": [
+          "family: man, man, girl, boy"
+        ]
+      },
+      "👨‍👨‍👦‍👦": {
+        "default": [
+          "boy",
+          "child",
+          "family",
+          "man"
+        ],
+        "tts": [
+          "family: man, man, boy, boy"
+        ]
+      },
+      "👨‍👨‍👧‍👧": {
+        "default": [
+          "child",
+          "family",
+          "girl",
+          "man"
+        ],
+        "tts": [
+          "family: man, man, girl, girl"
+        ]
+      },
+      "👩‍👩‍👦": {
+        "default": [
+          "boy",
+          "child",
+          "family",
+          "woman"
+        ],
+        "tts": [
+          "family: woman, woman, boy"
+        ]
+      },
+      "👩‍👩‍👧": {
+        "default": [
+          "child",
+          "family",
+          "girl",
+          "woman"
+        ],
+        "tts": [
+          "family: woman, woman, girl"
+        ]
+      },
+      "👩‍👩‍👧‍👦": {
+        "default": [
+          "boy",
+          "child",
+          "family",
+          "girl",
+          "woman"
+        ],
+        "tts": [
+          "family: woman, woman, girl, boy"
+        ]
+      },
+      "👩‍👩‍👦‍👦": {
+        "default": [
+          "boy",
+          "child",
+          "family",
+          "woman"
+        ],
+        "tts": [
+          "family: woman, woman, boy, boy"
+        ]
+      },
+      "👩‍👩‍👧‍👧": {
+        "default": [
+          "child",
+          "family",
+          "girl",
+          "woman"
+        ],
+        "tts": [
+          "family: woman, woman, girl, girl"
+        ]
+      },
+      "👨‍👦": {
+        "default": [
+          "boy",
+          "child",
+          "family",
+          "man"
+        ],
+        "tts": [
+          "family: man, boy"
+        ]
+      },
+      "👨‍👦‍👦": {
+        "default": [
+          "boy",
+          "child",
+          "family",
+          "man"
+        ],
+        "tts": [
+          "family: man, boy, boy"
+        ]
+      },
+      "👨‍👧": {
+        "default": [
+          "child",
+          "family",
+          "girl",
+          "man"
+        ],
+        "tts": [
+          "family: man, girl"
+        ]
+      },
+      "👨‍👧‍👦": {
+        "default": [
+          "boy",
+          "child",
+          "family",
+          "girl",
+          "man"
+        ],
+        "tts": [
+          "family: man, girl, boy"
+        ]
+      },
+      "👨‍👧‍👧": {
+        "default": [
+          "child",
+          "family",
+          "girl",
+          "man"
+        ],
+        "tts": [
+          "family: man, girl, girl"
+        ]
+      },
+      "👩‍👦": {
+        "default": [
+          "boy",
+          "child",
+          "family",
+          "woman"
+        ],
+        "tts": [
+          "family: woman, boy"
+        ]
+      },
+      "👩‍👦‍👦": {
+        "default": [
+          "boy",
+          "child",
+          "family",
+          "woman"
+        ],
+        "tts": [
+          "family: woman, boy, boy"
+        ]
+      },
+      "👩‍👧": {
+        "default": [
+          "child",
+          "family",
+          "girl",
+          "woman"
+        ],
+        "tts": [
+          "family: woman, girl"
+        ]
+      },
+      "👩‍👧‍👦": {
+        "default": [
+          "boy",
+          "child",
+          "family",
+          "girl",
+          "woman"
+        ],
+        "tts": [
+          "family: woman, girl, boy"
+        ]
+      },
+      "👩‍👧‍👧": {
+        "default": [
+          "child",
+          "family",
+          "girl",
+          "woman"
+        ],
+        "tts": [
+          "family: woman, girl, girl"
+        ]
+      },
+      "#⃣": {
+        "default": [
+          "keycap"
+        ],
+        "tts": [
+          "keycap: #"
+        ]
+      },
+      "*⃣": {
+        "default": [
+          "keycap"
+        ],
+        "tts": [
+          "keycap: *"
+        ]
+      },
+      "🔟": {
+        "default": [
+          "keycap"
+        ],
+        "tts": [
+          "keycap: 10"
+        ]
+      },
+      "🇦🇨": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Ascension Island"
+        ]
+      },
+      "🇦🇩": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Andorra"
+        ]
+      },
+      "🇦🇪": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: United Arab Emirates"
+        ]
+      },
+      "🇦🇫": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Afghanistan"
+        ]
+      },
+      "🇦🇬": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Antigua & Barbuda"
+        ]
+      },
+      "🇦🇮": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Anguilla"
+        ]
+      },
+      "🇦🇱": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Albania"
+        ]
+      },
+      "🇦🇲": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Armenia"
+        ]
+      },
+      "🇦🇴": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Angola"
+        ]
+      },
+      "🇦🇶": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Antarctica"
+        ]
+      },
+      "🇦🇷": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Argentina"
+        ]
+      },
+      "🇦🇸": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: American Samoa"
+        ]
+      },
+      "🇦🇹": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Austria"
+        ]
+      },
+      "🇦🇺": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Australia"
+        ]
+      },
+      "🇦🇼": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Aruba"
+        ]
+      },
+      "🇦🇽": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Åland Islands"
+        ]
+      },
+      "🇦🇿": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Azerbaijan"
+        ]
+      },
+      "🇧🇦": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Bosnia & Herzegovina"
+        ]
+      },
+      "🇧🇧": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Barbados"
+        ]
+      },
+      "🇧🇩": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Bangladesh"
+        ]
+      },
+      "🇧🇪": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Belgium"
+        ]
+      },
+      "🇧🇫": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Burkina Faso"
+        ]
+      },
+      "🇧🇬": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Bulgaria"
+        ]
+      },
+      "🇧🇭": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Bahrain"
+        ]
+      },
+      "🇧🇮": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Burundi"
+        ]
+      },
+      "🇧🇯": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Benin"
+        ]
+      },
+      "🇧🇱": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: St. Barthélemy"
+        ]
+      },
+      "🇧🇲": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Bermuda"
+        ]
+      },
+      "🇧🇳": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Brunei"
+        ]
+      },
+      "🇧🇴": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Bolivia"
+        ]
+      },
+      "🇧🇶": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Caribbean Netherlands"
+        ]
+      },
+      "🇧🇷": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Brazil"
+        ]
+      },
+      "🇧🇸": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Bahamas"
+        ]
+      },
+      "🇧🇹": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Bhutan"
+        ]
+      },
+      "🇧🇻": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Bouvet Island"
+        ]
+      },
+      "🇧🇼": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Botswana"
+        ]
+      },
+      "🇧🇾": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Belarus"
+        ]
+      },
+      "🇧🇿": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Belize"
+        ]
+      },
+      "🇨🇦": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Canada"
+        ]
+      },
+      "🇨🇨": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Cocos (Keeling) Islands"
+        ]
+      },
+      "🇨🇩": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Congo - Kinshasa"
+        ]
+      },
+      "🇨🇫": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Central African Republic"
+        ]
+      },
+      "🇨🇬": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Congo - Brazzaville"
+        ]
+      },
+      "🇨🇭": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Switzerland"
+        ]
+      },
+      "🇨🇮": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Côte d’Ivoire"
+        ]
+      },
+      "🇨🇰": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Cook Islands"
+        ]
+      },
+      "🇨🇱": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Chile"
+        ]
+      },
+      "🇨🇲": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Cameroon"
+        ]
+      },
+      "🇨🇳": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: China"
+        ]
+      },
+      "🇨🇴": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Colombia"
+        ]
+      },
+      "🇨🇵": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Clipperton Island"
+        ]
+      },
+      "🇨🇶": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Sark"
+        ]
+      },
+      "🇨🇷": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Costa Rica"
+        ]
+      },
+      "🇨🇺": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Cuba"
+        ]
+      },
+      "🇨🇻": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Cape Verde"
+        ]
+      },
+      "🇨🇼": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Curaçao"
+        ]
+      },
+      "🇨🇽": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Christmas Island"
+        ]
+      },
+      "🇨🇾": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Cyprus"
+        ]
+      },
+      "🇨🇿": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Czechia"
+        ]
+      },
+      "🇩🇪": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Germany"
+        ]
+      },
+      "🇩🇬": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Diego Garcia"
+        ]
+      },
+      "🇩🇯": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Djibouti"
+        ]
+      },
+      "🇩🇰": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Denmark"
+        ]
+      },
+      "🇩🇲": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Dominica"
+        ]
+      },
+      "🇩🇴": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Dominican Republic"
+        ]
+      },
+      "🇩🇿": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Algeria"
+        ]
+      },
+      "🇪🇦": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Ceuta & Melilla"
+        ]
+      },
+      "🇪🇨": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Ecuador"
+        ]
+      },
+      "🇪🇪": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Estonia"
+        ]
+      },
+      "🇪🇬": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Egypt"
+        ]
+      },
+      "🇪🇭": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Western Sahara"
+        ]
+      },
+      "🇪🇷": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Eritrea"
+        ]
+      },
+      "🇪🇸": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Spain"
+        ]
+      },
+      "🇪🇹": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Ethiopia"
+        ]
+      },
+      "🇪🇺": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: European Union"
+        ]
+      },
+      "🇫🇮": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Finland"
+        ]
+      },
+      "🇫🇯": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Fiji"
+        ]
+      },
+      "🇫🇰": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Falkland Islands"
+        ]
+      },
+      "🇫🇲": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Micronesia"
+        ]
+      },
+      "🇫🇴": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Faroe Islands"
+        ]
+      },
+      "🇫🇷": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: France"
+        ]
+      },
+      "🇬🇦": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Gabon"
+        ]
+      },
+      "🇬🇧": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: United Kingdom"
+        ]
+      },
+      "🇬🇩": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Grenada"
+        ]
+      },
+      "🇬🇪": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Georgia"
+        ]
+      },
+      "🇬🇫": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: French Guiana"
+        ]
+      },
+      "🇬🇬": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Guernsey"
+        ]
+      },
+      "🇬🇭": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Ghana"
+        ]
+      },
+      "🇬🇮": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Gibraltar"
+        ]
+      },
+      "🇬🇱": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Greenland"
+        ]
+      },
+      "🇬🇲": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Gambia"
+        ]
+      },
+      "🇬🇳": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Guinea"
+        ]
+      },
+      "🇬🇵": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Guadeloupe"
+        ]
+      },
+      "🇬🇶": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Equatorial Guinea"
+        ]
+      },
+      "🇬🇷": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Greece"
+        ]
+      },
+      "🇬🇸": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: South Georgia & South Sandwich Islands"
+        ]
+      },
+      "🇬🇹": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Guatemala"
+        ]
+      },
+      "🇬🇺": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Guam"
+        ]
+      },
+      "🇬🇼": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Guinea-Bissau"
+        ]
+      },
+      "🇬🇾": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Guyana"
+        ]
+      },
+      "🇭🇰": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Hong Kong SAR China"
+        ]
+      },
+      "🇭🇲": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Heard Island & McDonald Islands"
+        ]
+      },
+      "🇭🇳": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Honduras"
+        ]
+      },
+      "🇭🇷": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Croatia"
+        ]
+      },
+      "🇭🇹": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Haiti"
+        ]
+      },
+      "🇭🇺": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Hungary"
+        ]
+      },
+      "🇮🇨": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Canary Islands"
+        ]
+      },
+      "🇮🇩": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Indonesia"
+        ]
+      },
+      "🇮🇪": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Ireland"
+        ]
+      },
+      "🇮🇱": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Israel"
+        ]
+      },
+      "🇮🇲": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Isle of Man"
+        ]
+      },
+      "🇮🇳": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: India"
+        ]
+      },
+      "🇮🇴": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: British Indian Ocean Territory"
+        ]
+      },
+      "🇮🇶": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Iraq"
+        ]
+      },
+      "🇮🇷": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Iran"
+        ]
+      },
+      "🇮🇸": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Iceland"
+        ]
+      },
+      "🇮🇹": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Italy"
+        ]
+      },
+      "🇯🇪": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Jersey"
+        ]
+      },
+      "🇯🇲": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Jamaica"
+        ]
+      },
+      "🇯🇴": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Jordan"
+        ]
+      },
+      "🇯🇵": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Japan"
+        ]
+      },
+      "🇰🇪": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Kenya"
+        ]
+      },
+      "🇰🇬": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Kyrgyzstan"
+        ]
+      },
+      "🇰🇭": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Cambodia"
+        ]
+      },
+      "🇰🇮": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Kiribati"
+        ]
+      },
+      "🇰🇲": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Comoros"
+        ]
+      },
+      "🇰🇳": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: St. Kitts & Nevis"
+        ]
+      },
+      "🇰🇵": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: North Korea"
+        ]
+      },
+      "🇰🇷": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: South Korea"
+        ]
+      },
+      "🇰🇼": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Kuwait"
+        ]
+      },
+      "🇰🇾": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Cayman Islands"
+        ]
+      },
+      "🇰🇿": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Kazakhstan"
+        ]
+      },
+      "🇱🇦": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Laos"
+        ]
+      },
+      "🇱🇧": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Lebanon"
+        ]
+      },
+      "🇱🇨": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: St. Lucia"
+        ]
+      },
+      "🇱🇮": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Liechtenstein"
+        ]
+      },
+      "🇱🇰": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Sri Lanka"
+        ]
+      },
+      "🇱🇷": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Liberia"
+        ]
+      },
+      "🇱🇸": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Lesotho"
+        ]
+      },
+      "🇱🇹": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Lithuania"
+        ]
+      },
+      "🇱🇺": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Luxembourg"
+        ]
+      },
+      "🇱🇻": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Latvia"
+        ]
+      },
+      "🇱🇾": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Libya"
+        ]
+      },
+      "🇲🇦": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Morocco"
+        ]
+      },
+      "🇲🇨": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Monaco"
+        ]
+      },
+      "🇲🇩": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Moldova"
+        ]
+      },
+      "🇲🇪": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Montenegro"
+        ]
+      },
+      "🇲🇫": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: St. Martin"
+        ]
+      },
+      "🇲🇬": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Madagascar"
+        ]
+      },
+      "🇲🇭": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Marshall Islands"
+        ]
+      },
+      "🇲🇰": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: North Macedonia"
+        ]
+      },
+      "🇲🇱": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Mali"
+        ]
+      },
+      "🇲🇲": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Myanmar (Burma)"
+        ]
+      },
+      "🇲🇳": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Mongolia"
+        ]
+      },
+      "🇲🇴": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Macao SAR China"
+        ]
+      },
+      "🇲🇵": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Northern Mariana Islands"
+        ]
+      },
+      "🇲🇶": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Martinique"
+        ]
+      },
+      "🇲🇷": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Mauritania"
+        ]
+      },
+      "🇲🇸": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Montserrat"
+        ]
+      },
+      "🇲🇹": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Malta"
+        ]
+      },
+      "🇲🇺": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Mauritius"
+        ]
+      },
+      "🇲🇻": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Maldives"
+        ]
+      },
+      "🇲🇼": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Malawi"
+        ]
+      },
+      "🇲🇽": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Mexico"
+        ]
+      },
+      "🇲🇾": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Malaysia"
+        ]
+      },
+      "🇲🇿": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Mozambique"
+        ]
+      },
+      "🇳🇦": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Namibia"
+        ]
+      },
+      "🇳🇨": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: New Caledonia"
+        ]
+      },
+      "🇳🇪": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Niger"
+        ]
+      },
+      "🇳🇫": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Norfolk Island"
+        ]
+      },
+      "🇳🇬": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Nigeria"
+        ]
+      },
+      "🇳🇮": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Nicaragua"
+        ]
+      },
+      "🇳🇱": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Netherlands"
+        ]
+      },
+      "🇳🇴": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Norway"
+        ]
+      },
+      "🇳🇵": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Nepal"
+        ]
+      },
+      "🇳🇷": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Nauru"
+        ]
+      },
+      "🇳🇺": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Niue"
+        ]
+      },
+      "🇳🇿": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: New Zealand"
+        ]
+      },
+      "🇴🇲": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Oman"
+        ]
+      },
+      "🇵🇦": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Panama"
+        ]
+      },
+      "🇵🇪": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Peru"
+        ]
+      },
+      "🇵🇫": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: French Polynesia"
+        ]
+      },
+      "🇵🇬": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Papua New Guinea"
+        ]
+      },
+      "🇵🇭": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Philippines"
+        ]
+      },
+      "🇵🇰": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Pakistan"
+        ]
+      },
+      "🇵🇱": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Poland"
+        ]
+      },
+      "🇵🇲": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: St. Pierre & Miquelon"
+        ]
+      },
+      "🇵🇳": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Pitcairn Islands"
+        ]
+      },
+      "🇵🇷": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Puerto Rico"
+        ]
+      },
+      "🇵🇸": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Palestinian Territories"
+        ]
+      },
+      "🇵🇹": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Portugal"
+        ]
+      },
+      "🇵🇼": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Palau"
+        ]
+      },
+      "🇵🇾": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Paraguay"
+        ]
+      },
+      "🇶🇦": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Qatar"
+        ]
+      },
+      "🇷🇪": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Réunion"
+        ]
+      },
+      "🇷🇴": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Romania"
+        ]
+      },
+      "🇷🇸": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Serbia"
+        ]
+      },
+      "🇷🇺": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Russia"
+        ]
+      },
+      "🇷🇼": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Rwanda"
+        ]
+      },
+      "🇸🇦": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Saudi Arabia"
+        ]
+      },
+      "🇸🇧": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Solomon Islands"
+        ]
+      },
+      "🇸🇨": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Seychelles"
+        ]
+      },
+      "🇸🇩": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Sudan"
+        ]
+      },
+      "🇸🇪": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Sweden"
+        ]
+      },
+      "🇸🇬": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Singapore"
+        ]
+      },
+      "🇸🇭": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: St. Helena, Ascension & Tristan da Cunha"
+        ]
+      },
+      "🇸🇮": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Slovenia"
+        ]
+      },
+      "🇸🇯": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Svalbard & Jan Mayen"
+        ]
+      },
+      "🇸🇰": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Slovakia"
+        ]
+      },
+      "🇸🇱": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Sierra Leone"
+        ]
+      },
+      "🇸🇲": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: San Marino"
+        ]
+      },
+      "🇸🇳": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Senegal"
+        ]
+      },
+      "🇸🇴": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Somalia"
+        ]
+      },
+      "🇸🇷": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Suriname"
+        ]
+      },
+      "🇸🇸": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: South Sudan"
+        ]
+      },
+      "🇸🇹": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: São Tomé & Príncipe"
+        ]
+      },
+      "🇸🇻": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: El Salvador"
+        ]
+      },
+      "🇸🇽": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Sint Maarten"
+        ]
+      },
+      "🇸🇾": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Syria"
+        ]
+      },
+      "🇸🇿": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Eswatini"
+        ]
+      },
+      "🇹🇦": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Tristan da Cunha"
+        ]
+      },
+      "🇹🇨": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Turks & Caicos Islands"
+        ]
+      },
+      "🇹🇩": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Chad"
+        ]
+      },
+      "🇹🇫": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: French Southern and Antarctic Lands"
+        ]
+      },
+      "🇹🇬": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Togo"
+        ]
+      },
+      "🇹🇭": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Thailand"
+        ]
+      },
+      "🇹🇯": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Tajikistan"
+        ]
+      },
+      "🇹🇰": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Tokelau"
+        ]
+      },
+      "🇹🇱": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Timor-Leste"
+        ]
+      },
+      "🇹🇲": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Turkmenistan"
+        ]
+      },
+      "🇹🇳": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Tunisia"
+        ]
+      },
+      "🇹🇴": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Tonga"
+        ]
+      },
+      "🇹🇷": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Türkiye"
+        ]
+      },
+      "🇹🇹": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Trinidad & Tobago"
+        ]
+      },
+      "🇹🇻": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Tuvalu"
+        ]
+      },
+      "🇹🇼": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Taiwan"
+        ]
+      },
+      "🇹🇿": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Tanzania"
+        ]
+      },
+      "🇺🇦": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Ukraine"
+        ]
+      },
+      "🇺🇬": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Uganda"
+        ]
+      },
+      "🇺🇲": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: U.S. Outlying Islands"
+        ]
+      },
+      "🇺🇳": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: United Nations"
+        ]
+      },
+      "🇺🇸": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: United States"
+        ]
+      },
+      "🇺🇾": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Uruguay"
+        ]
+      },
+      "🇺🇿": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Uzbekistan"
+        ]
+      },
+      "🇻🇦": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Vatican City"
+        ]
+      },
+      "🇻🇨": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: St. Vincent & Grenadines"
+        ]
+      },
+      "🇻🇪": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Venezuela"
+        ]
+      },
+      "🇻🇬": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: British Virgin Islands"
+        ]
+      },
+      "🇻🇮": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: U.S. Virgin Islands"
+        ]
+      },
+      "🇻🇳": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Vietnam"
+        ]
+      },
+      "🇻🇺": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Vanuatu"
+        ]
+      },
+      "🇼🇫": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Wallis & Futuna"
+        ]
+      },
+      "🇼🇸": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Samoa"
+        ]
+      },
+      "🇽🇰": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Kosovo"
+        ]
+      },
+      "🇾🇪": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Yemen"
+        ]
+      },
+      "🇾🇹": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Mayotte"
+        ]
+      },
+      "🇿🇦": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: South Africa"
+        ]
+      },
+      "🇿🇲": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Zambia"
+        ]
+      },
+      "🇿🇼": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Zimbabwe"
+        ]
+      },
+      "🏴󠁧󠁢󠁥󠁮󠁧󠁿": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: England"
+        ]
+      },
+      "🏴󠁧󠁢󠁳󠁣󠁴󠁿": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Scotland"
+        ]
+      },
+      "🏴󠁧󠁢󠁷󠁬󠁳󠁿": {
+        "default": [
+          "flag"
+        ],
+        "tts": [
+          "flag: Wales"
+        ]
+      },
+      "¤": {
+        "tts": [
+          "Unknown Currency"
+        ]
+      },
+      "֏": {
+        "tts": [
+          "Armenian Dram"
+        ]
+      },
+      "؋": {
+        "tts": [
+          "Afghan Afghani"
+        ]
+      },
+      "৳": {
+        "tts": [
+          "Bangladeshi Taka"
+        ]
+      },
+      "฿": {
+        "tts": [
+          "Thai Baht"
+        ]
+      },
+      "៛": {
+        "tts": [
+          "Cambodian Riel"
+        ]
+      },
+      "₡": {
+        "tts": [
+          "Costa Rican Colón"
+        ]
+      },
+      "₦": {
+        "tts": [
+          "Nigerian Naira"
+        ]
+      },
+      "₪": {
+        "tts": [
+          "Israeli New Shekel"
+        ]
+      },
+      "₫": {
+        "tts": [
+          "Vietnamese Dong"
+        ]
+      },
+      "₭": {
+        "tts": [
+          "Laotian Kip"
+        ]
+      },
+      "₮": {
+        "tts": [
+          "Mongolian Tugrik"
+        ]
+      },
+      "₲": {
+        "tts": [
+          "Paraguayan Guarani"
+        ]
+      },
+      "₴": {
+        "tts": [
+          "Ukrainian Hryvnia"
+        ]
+      },
+      "₵": {
+        "tts": [
+          "Ghanaian Cedi"
+        ]
+      },
+      "₸": {
+        "tts": [
+          "Kazakhstani Tenge"
+        ]
+      },
+      "₺": {
+        "tts": [
+          "Turkish Lira"
+        ]
+      },
+      "₼": {
+        "tts": [
+          "Azerbaijani Manat"
+        ]
+      },
+      "₾": {
+        "tts": [
+          "Georgian Lari"
+        ]
+      },
+      "₧": {
+        "tts": [
+          "Spanish Peseta"
+        ]
+      }
+    }
+  }
+}

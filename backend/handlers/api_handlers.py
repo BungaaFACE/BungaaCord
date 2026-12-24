@@ -3,23 +3,520 @@ from datetime import datetime
 import hashlib
 import hmac
 import io
+import json
 import os
+import subprocess
 import time
 from aiohttp import web
-from config import TURN_SECRET_KEY
+from config import CURRENT_DIR, TURN_SECRET_KEY
 from database import db
+from handlers.websocket import broadcast_to_server
 from PIL import Image
+
+
+REACTION_EMOJI_GENERATOR = os.path.abspath(os.path.join(
+    CURRENT_DIR, '..', 'frontend', 'static', 'js', 'reaction-emojis.js'
+))
+SKIN_TONE_CODEPOINTS = frozenset(range(0x1F3FB, 0x1F400))
+
+
+def _load_allowed_reactions():
+    if not os.path.isfile(REACTION_EMOJI_GENERATOR):
+        raise FileNotFoundError(f'Reaction emoji generator not found: {REACTION_EMOJI_GENERATOR}')
+
+    script = (
+        "const fs = require('fs');"
+        "const vm = require('vm');"
+        "const generatorPath = process.env.REACTION_EMOJI_GENERATOR;"
+        "const context = { console };"
+        "context.globalThis = context;"
+        "vm.createContext(context);"
+        "vm.runInContext(fs.readFileSync(generatorPath, 'utf8'), context);"
+        "process.stdout.write(JSON.stringify(context.getChatReactionEmojis()));"
+    )
+    env = os.environ.copy()
+    env['REACTION_EMOJI_GENERATOR'] = REACTION_EMOJI_GENERATOR
+    output = subprocess.check_output(['node', '-e', script], env=env)
+    reactions = json.loads(output.decode('utf-8'))
+    return tuple(emoji for emoji in reactions if isinstance(emoji, str) and emoji)
+
+
+ALLOWED_REACTION_LIST = _load_allowed_reactions()
+ALLOWED_REACTIONS = frozenset(ALLOWED_REACTION_LIST)
+ALLOWED_REACTION_VERSION = hashlib.sha256(
+    '\n'.join(ALLOWED_REACTION_LIST).encode('utf-8')
+).hexdigest()
+EMOJI_ANNOTATIONS_DIR = os.path.join(CURRENT_DIR, 'emoji_annotations')
+EMOJI_ANNOTATION_FILES = (
+    ('en.json', 'annotations'),
+    ('en-derived.json', 'annotationsDerived'),
+    ('ru.json', 'annotations'),
+    ('ru-derived.json', 'annotationsDerived'),
+)
+
+
+def _strip_emoji_vs16(emoji):
+    return emoji.replace('\ufe0f', '')
+
+
+def _annotation_words(entry):
+    words = []
+    if not isinstance(entry, dict):
+        return words
+    for key in ('tts', 'default'):
+        values = entry.get(key) or []
+        if isinstance(values, list):
+            words.extend(str(value).strip() for value in values if str(value).strip())
+    return words
+
+
+def _lookup_annotation(annotation_maps, emoji):
+    candidates = [emoji, _strip_emoji_vs16(emoji)]
+    stripped = candidates[1]
+    if stripped and '\ufe0f' not in emoji:
+        candidates.append(stripped + '\ufe0f')
+    for annotation_map in annotation_maps:
+        for candidate in candidates:
+            entry = annotation_map.get(candidate)
+            if entry:
+                return entry
+    return None
+
+
+def _normalize_search_text(text):
+    return ' '.join(str(text).lower().replace('ё', 'е').split())
+
+
+def _load_reaction_keywords():
+    annotation_maps = []
+    for filename, root_key in EMOJI_ANNOTATION_FILES:
+        path = os.path.join(EMOJI_ANNOTATIONS_DIR, filename)
+        if not os.path.isfile(path):
+            raise FileNotFoundError(f'Emoji annotation file not found: {path}')
+        with open(path, encoding='utf-8') as annotation_file:
+            payload = json.load(annotation_file)
+        annotation_maps.append(payload[root_key]['annotations'])
+
+    keywords = {}
+    for emoji in ALLOWED_REACTION_LIST:
+        words = []
+        seen = set()
+        for annotation_map in annotation_maps:
+            entry = _lookup_annotation([annotation_map], emoji)
+            for word in _annotation_words(entry):
+                normalized = _normalize_search_text(word)
+                if normalized and normalized not in seen:
+                    seen.add(normalized)
+                    words.append(normalized)
+        keywords[emoji] = ' '.join(words)
+    return keywords
+
+
+ALLOWED_REACTION_KEYWORDS = _load_reaction_keywords()
+ALLOWED_REACTION_KEYWORDS_VERSION = hashlib.sha256(
+    json.dumps(ALLOWED_REACTION_KEYWORDS, ensure_ascii=False, sort_keys=True).encode('utf-8')
+).hexdigest()
+
+
+def is_allowed_reaction(emoji):
+    return isinstance(emoji, str) and emoji in ALLOWED_REACTIONS and not any(
+        ord(char) in SKIN_TONE_CODEPOINTS for char in emoji
+    )
+
+
+def _can_manage_message(user, message):
+    if not user or not message:
+        return False
+    return bool(user.get('is_admin')) or message.get('user_uuid') == user.get('uuid')
+
+
+def _media_kind_from_url(media_url):
+    file_ext = str(media_url or '').rsplit('.', 1)[-1].lower()
+    if file_ext in ['mp4', 'webm', 'ogg', 'avi', 'mov', 'wmv', 'flv', 'mkv']:
+        return 'video'
+    return 'image'
+
+
+def _normalize_edit_attachments(raw_attachments):
+    if not isinstance(raw_attachments, list):
+        return None
+
+    attachments = []
+    for attachment in raw_attachments[:10]:
+        if not isinstance(attachment, dict):
+            continue
+        media_url = attachment.get('url')
+        media_kind = attachment.get('kind') or attachment.get('type') or _media_kind_from_url(media_url)
+        if media_kind not in ('image', 'video'):
+            continue
+        if not db.media_url_exists(media_url):
+            continue
+        attachments.append({
+            'url': media_url,
+            'kind': media_kind,
+        })
+    return attachments
+
+
+def _serialize_message_for_clients(message):
+    payload = {
+        "id": message["id"],
+        "type": message["type"],
+        "message_type": message["type"],
+        "content": message["content"],
+        "datetime": message["datetime"],
+        "user_uuid": message["user_uuid"],
+        "username": message.get("username"),
+        "edited": bool(message.get("edited")),
+        "reply_to": message.get("reply_to"),
+        "reply": _build_reply_info(message.get("reply_to")),
+        "reactions": db.get_message_reactions(message["id"]) if message.get("id") is not None else [],
+    }
+
+    if message["type"] == "mixed":
+        try:
+            parsed = json.loads(message["content"])
+        except (TypeError, ValueError, json.JSONDecodeError):
+            parsed = {}
+        payload["content"] = parsed.get("text", "") if isinstance(parsed, dict) else ""
+        payload["attachments"] = parsed.get("attachments", []) if isinstance(parsed, dict) else []
+
+    return payload
+
+
+def _reply_preview_text(message):
+    message_type = message.get("type")
+    content = message.get("content") or ""
+    text = ""
+    has_attachments = message_type == "media"
+
+    if message_type == "mixed":
+        try:
+            parsed = json.loads(content)
+        except (TypeError, ValueError, json.JSONDecodeError):
+            parsed = {}
+        if isinstance(parsed, dict):
+            text = parsed.get("text") or ""
+            has_attachments = bool(parsed.get("attachments"))
+        else:
+            text = str(content)
+    elif message_type != "media":
+        text = str(content)
+
+    text = str(text).replace("\n", " ").strip()
+    if text:
+        return text[:80]
+    if has_attachments:
+        return "сообщение с вложением"
+    return ""
+
+
+def _build_reply_info(reply_to):
+    if not reply_to:
+        return None
+    try:
+        reply_to_id = int(reply_to)
+    except (TypeError, ValueError):
+        return None
+
+    original = db.get_message_by_id(reply_to_id)
+    if not original:
+        return {
+            "id": reply_to_id,
+            "username": "Unknown user",
+            "content": "Deleted message",
+            "deleted": True,
+        }
+
+    return {
+        "id": original["id"],
+        "username": original.get("username"),
+        "content": _reply_preview_text(original),
+        "deleted": False,
+    }
+
+
+def _attach_reply_info(message, reactions=None):
+    payload = dict(message)
+    payload["edited"] = bool(payload.get("edited"))
+    payload["reply"] = _build_reply_info(payload.get("reply_to"))
+    payload["reactions"] = reactions if reactions is not None else db.get_message_reactions(payload.get("id"))
+    return payload
 
 
 async def get_messages(request):
     """Получить последние сообщения из базы данных"""
     try:
         limit = int(request.query.get('limit', 20))
-        messages = db.get_recent_messages(limit)
+        raw_messages = db.get_recent_messages(limit)
+        reactions_map = db.get_reactions_for_messages([message["id"] for message in raw_messages])
+        messages = [
+            _attach_reply_info(message, reactions_map.get(message["id"], []))
+            for message in raw_messages
+        ]
         return web.json_response({
             "status": "ok",
             "messages": messages,
             "total": db.get_message_count()
+        })
+    except Exception as e:
+        return web.json_response({
+            "status": "error",
+            "error": str(e)
+        }, status=500)
+
+
+async def delete_chat_message(request):
+    """Удалить сообщение: автор может удалить своё, админ — любое"""
+    try:
+        user_uuid = request.query.get('user', None)
+        user = db.get_user_by_uuid(user_uuid)
+        message_id_raw = request.query.get('id', None)
+
+        if not message_id_raw:
+            return web.json_response({
+                "status": "error",
+                "error": "Message ID is required"
+            }, status=400)
+
+        try:
+            message_id = int(message_id_raw)
+        except (TypeError, ValueError):
+            return web.json_response({
+                "status": "error",
+                "error": "Invalid message ID"
+            }, status=400)
+
+        message = db.get_message_by_id(message_id)
+        if not message:
+            return web.json_response({
+                "status": "error",
+                "error": "Message not found"
+            }, status=404)
+
+        if not _can_manage_message(user, message):
+            return web.json_response({
+                "status": "error",
+                "error": "Недостаточно прав для удаления сообщения"
+            }, status=403)
+
+        deleted = db.delete_message(message_id)
+        if not deleted:
+            return web.json_response({
+                "status": "error",
+                "error": "Message not found"
+            }, status=404)
+
+        await broadcast_to_server({
+            "type": "chat_message_deleted",
+            "message_id": message_id
+        })
+
+        return web.json_response({
+            "status": "ok",
+            "message": "Message deleted successfully",
+            "message_id": message_id
+        })
+    except Exception as e:
+        return web.json_response({
+            "status": "error",
+            "error": str(e)
+        }, status=500)
+
+
+async def edit_chat_message(request):
+    """Изменить текст сообщения: автор может изменить своё, админ — любое"""
+    try:
+        user_uuid = request.query.get('user', None)
+        user = db.get_user_by_uuid(user_uuid)
+        message_id_raw = request.query.get('id', None)
+
+        if not message_id_raw:
+            return web.json_response({
+                "status": "error",
+                "error": "Message ID is required"
+            }, status=400)
+
+        try:
+            message_id = int(message_id_raw)
+        except (TypeError, ValueError):
+            return web.json_response({
+                "status": "error",
+                "error": "Invalid message ID"
+            }, status=400)
+
+        try:
+            data = await request.json()
+        except Exception:
+            data = {}
+
+        new_text = data.get('content', '')
+        if not isinstance(new_text, str):
+            return web.json_response({
+                "status": "error",
+                "error": "Content must be a string"
+            }, status=400)
+        new_text = new_text.strip()
+
+        message = db.get_message_by_id(message_id)
+        if not message:
+            return web.json_response({
+                "status": "error",
+                "error": "Message not found"
+            }, status=404)
+
+        if not _can_manage_message(user, message):
+            return web.json_response({
+                "status": "error",
+                "error": "Недостаточно прав для изменения сообщения"
+            }, status=403)
+
+        if message['type'] not in ('text', 'mixed', 'media'):
+            return web.json_response({
+                "status": "error",
+                "error": "Unsupported message type"
+            }, status=400)
+
+        old_paths = db.get_message_media_paths(message)
+        if 'attachments' in data:
+            attachments = _normalize_edit_attachments(data.get('attachments'))
+            if attachments is None:
+                return web.json_response({
+                    "status": "error",
+                    "error": "Attachments must be a list"
+                }, status=400)
+        elif message['type'] == 'mixed':
+            try:
+                parsed = json.loads(message['content'])
+            except (TypeError, ValueError, json.JSONDecodeError):
+                parsed = {"text": "", "attachments": []}
+            attachments = parsed.get('attachments', []) if isinstance(parsed, dict) else []
+        elif message['type'] == 'media':
+            attachments = [{
+                "url": message['content'],
+                "kind": _media_kind_from_url(message['content'])
+            }]
+        else:
+            attachments = []
+
+        if not new_text and not attachments:
+            return web.json_response({
+                "status": "error",
+                "error": "Текст сообщения не может быть пустым"
+            }, status=400)
+
+        if attachments:
+            updated = db.update_message(
+                message_id,
+                'mixed',
+                json.dumps({"text": new_text, "attachments": attachments}, ensure_ascii=False)
+            )
+        else:
+            updated = db.update_message(message_id, 'text', new_text)
+
+        if not updated:
+            return web.json_response({
+                "status": "error",
+                "error": "Message not found"
+            }, status=404)
+
+        new_paths = {attachment.get('url') for attachment in attachments if isinstance(attachment, dict)}
+        for old_path in old_paths:
+            if old_path not in new_paths and not db.is_media_url_referenced(old_path):
+                db._delete_media_file(old_path)
+
+        client_message = _serialize_message_for_clients(updated)
+        await broadcast_to_server({
+            "type": "chat_message_edited",
+            **client_message
+        })
+
+        return web.json_response({
+            "status": "ok",
+            "message": client_message
+        })
+    except Exception as e:
+        return web.json_response({
+            "status": "error",
+            "error": str(e)
+        }, status=500)
+
+
+async def get_reaction_emojis(request):
+    """Список стандартных реакций без оттенков кожи"""
+    return web.json_response({
+        "status": "ok",
+        "version": ALLOWED_REACTION_VERSION,
+        "emojis": list(ALLOWED_REACTION_LIST),
+    })
+
+
+async def get_reaction_keywords(request):
+    """Словарь слов для локального поиска реакций"""
+    return web.json_response({
+        "status": "ok",
+        "version": ALLOWED_REACTION_KEYWORDS_VERSION,
+        "keywords": ALLOWED_REACTION_KEYWORDS,
+    })
+
+
+async def toggle_message_reaction(request):
+    """Поставить или снять реакцию на сообщение"""
+    try:
+        user_uuid = request.query.get('user', None)
+        user = db.get_user_by_uuid(user_uuid)
+        message_id_raw = request.query.get('id', None)
+
+        if not user:
+            return web.json_response({
+                "status": "error",
+                "error": "User not found"
+            }, status=404)
+
+        if not message_id_raw:
+            return web.json_response({
+                "status": "error",
+                "error": "Message id is required"
+            }, status=400)
+
+        try:
+            message_id = int(message_id_raw)
+        except (TypeError, ValueError):
+            return web.json_response({
+                "status": "error",
+                "error": "Invalid message id"
+            }, status=400)
+
+        message = db.get_message_by_id(message_id)
+        if not message:
+            return web.json_response({
+                "status": "error",
+                "error": "Message not found"
+            }, status=404)
+
+        try:
+            data = await request.json()
+        except Exception:
+            data = {}
+
+        emoji = data.get('emoji') if isinstance(data, dict) else None
+        if not is_allowed_reaction(emoji):
+            return web.json_response({
+                "status": "error",
+                "error": "Unsupported reaction"
+            }, status=400)
+
+        reactions = db.toggle_message_reaction(message_id, user_uuid, emoji)
+        payload = {
+            "type": "chat_message_reaction",
+            "message_id": message_id,
+            "reactions": reactions,
+        }
+        await broadcast_to_server(payload)
+        return web.json_response({
+            "status": "ok",
+            "message_id": message_id,
+            "reactions": reactions,
         })
     except Exception as e:
         return web.json_response({
@@ -81,10 +578,18 @@ async def upload_media(request):
         # Проверяем тип файла
         filename = field.filename
         if not filename:
-            return web.json_response({
-                "status": "error",
-                "error": "No filename provided"
-            }, status=400)
+            content_type = (field.headers.get('Content-Type') or '').lower()
+            if content_type.startswith('image/'):
+                extension = content_type.split('/', 1)[-1].split(';')[0] or 'png'
+                filename = f'paste.{extension}'
+            elif content_type.startswith('video/'):
+                extension = content_type.split('/', 1)[-1].split(';')[0] or 'mp4'
+                filename = f'paste.{extension}'
+            else:
+                return web.json_response({
+                    "status": "error",
+                    "error": "No filename provided"
+                }, status=400)
 
         # Определяем тип медиа
         file_ext = filename.lower().split('.')[-1]
@@ -124,7 +629,10 @@ async def upload_media(request):
         # Сохраняем информацию о файле в БД
         media_type = 'image' if is_image else 'video'
         media_url = f"/static/media/{new_filename}"
-        message_id = db.add_message('media', media_url, user_uuid)
+        attach_only = request.query.get('attach', '').lower() in ('1', 'true', 'yes')
+        message_id = None
+        if not attach_only:
+            message_id = db.add_message('media', media_url, user_uuid)
 
         return web.json_response({
             "status": "ok",
@@ -137,7 +645,7 @@ async def upload_media(request):
                 "type": media_type,
                 "size": size,
                 "user_uuid": user_uuid,
-                "username": user['username'],
+                "username": user['username'] if user else None,
                 "datetime": datetime.now().isoformat()
             }
         })

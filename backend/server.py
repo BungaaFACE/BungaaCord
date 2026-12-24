@@ -20,7 +20,12 @@ from handlers.api_handlers import (
     get_voice_rooms,
     upload_media,
     get_turn_creds,
-    upload_avatar
+    upload_avatar,
+    delete_chat_message,
+    edit_chat_message,
+    toggle_message_reaction,
+    get_reaction_emojis,
+    get_reaction_keywords
 )
 from handlers.websocket import websocket_handler, send_periodic_message
 
@@ -60,6 +65,11 @@ async def main():
     # API SECTION
     api_app = web.Application(middlewares=[is_user_middleware])
     api_app.router.add_get('/messages', get_messages)
+    api_app.router.add_delete('/messages', delete_chat_message)
+    api_app.router.add_put('/messages', edit_chat_message)
+    api_app.router.add_post('/messages/reaction', toggle_message_reaction)
+    api_app.router.add_get('/messages/reactions', get_reaction_emojis)
+    api_app.router.add_get('/messages/reactions/keywords', get_reaction_keywords)
     api_app.router.add_get('/user', get_current_user)
     api_app.router.add_get('/rooms', get_voice_rooms)
     api_app.router.add_post('/upload', upload_media)

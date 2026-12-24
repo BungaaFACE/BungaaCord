@@ -291,8 +291,26 @@ async def websocket_handler(request):
                     message_content = data.get("content")
                     message_type_db = data.get("message_type", "text")
                     message_id = data.get("message_id")
+                    attachments = data.get("attachments") or []
+                    reply_to = data.get("reply_to")
+                    try:
+                        reply_to = int(reply_to) if reply_to is not None else None
+                    except (TypeError, ValueError):
+                        reply_to = None
+                    if reply_to is not None and not db.get_message_by_id(reply_to):
+                        reply_to = None
 
-                    if message_content:
+                    if message_type_db == "mixed":
+                        if not isinstance(attachments, list):
+                            attachments = []
+                        text_content = ""
+                        if isinstance(message_content, str):
+                            text_content = message_content.strip()
+                        has_payload = bool(text_content) or bool(attachments)
+                    else:
+                        has_payload = bool(message_content)
+
+                    if has_payload:
                         # Получаем информацию о пользователе из БД
                         user = db.get_user_by_uuid(user_uuid)
                         username = user["username"] if user else "Unknown"
@@ -304,6 +322,8 @@ async def websocket_handler(request):
                             logger.info(
                                 f"✓ Обновлена информация о пользователе: {username}"
                             )
+
+                        broadcast_attachments = []
 
                         # Для медиа-сообщений не сохраняем в БД, т.к. они уже сохранены при загрузке файла
                         if message_type_db == "media":
@@ -330,14 +350,59 @@ async def websocket_handler(request):
                             else:
                                 message_id = None
                                 message_datetime = datetime.now(timezone.utc).isoformat()
+                        elif message_type_db == "mixed":
+                            validated_attachments = []
+                            for attachment in attachments[:10]:
+                                if not isinstance(attachment, dict):
+                                    continue
+                                media_url = attachment.get("url")
+                                media_kind = attachment.get("kind") or attachment.get("type")
+                                if media_kind not in ("image", "video"):
+                                    continue
+                                if not db.media_url_exists(media_url):
+                                    logger.info(f"Пропущено недоступное вложение: {media_url}")
+                                    continue
+                                validated_attachments.append({
+                                    "url": media_url,
+                                    "kind": media_kind,
+                                })
+
+                            if not text_content and not validated_attachments:
+                                logger.info("Пустое mixed-сообщение отклонено")
+                                continue
+
+                            stored_payload = json.dumps(
+                                {
+                                    "text": text_content,
+                                    "attachments": validated_attachments,
+                                },
+                                ensure_ascii=False,
+                            )
+                            try:
+                                message_id = db.add_message(
+                                    "mixed", stored_payload, user_uuid, reply_to
+                                )
+                                logger.info(
+                                    f"Mixed-сообщение сохранено в БД (ID: {message_id})"
+                                )
+                            except Exception as e:
+                                logger.info(f"Ошибка сохранения mixed-сообщения: {e}")
+                                return
+
+                            stored_message = db.get_message_by_id(message_id)
+                            message_datetime = (
+                                stored_message["datetime"] if stored_message else None
+                            )
+                            message_content = text_content
+                            broadcast_attachments = validated_attachments
                         else:
                             # Для текстовых сообщений сохраняем в БД
                             try:
                                 message_id = db.add_message(
-                                    message_type_db, message_content, user_uuid
+                                    message_type_db, message_content, user_uuid, reply_to
                                 )
                                 logger.info(
-                                    f"Сообщение сохранено в БД (ID: {message_id}): {message_content[:50]}..."
+                                    f"Сообщение сохранено в БД (ID: {message_id}): {str(message_content)[:50]}..."
                                 )
                             except Exception as e:
                                 logger.info(f"Ошибка сохранения сообщения: {e}")
@@ -358,7 +423,40 @@ async def websocket_handler(request):
                             "username": username,
                             "datetime": message_datetime
                             or datetime.now(timezone.utc).isoformat(),
+                            "reply_to": reply_to,
+                            "reactions": [],
                         }
+                        if reply_to is not None:
+                            original = db.get_message_by_id(reply_to)
+                            if original:
+                                original_user = db.get_user_by_uuid(original.get("user_uuid"))
+                                preview = original.get("content") or ""
+                                if original.get("type") == "mixed":
+                                    try:
+                                        parsed = json.loads(original.get("content") or "{}")
+                                        preview = parsed.get("text") or ""
+                                        if not preview and parsed.get("attachments"):
+                                            preview = "сообщение с вложением"
+                                    except (TypeError, ValueError, json.JSONDecodeError):
+                                        preview = original.get("content") or ""
+                                elif original.get("type") == "media":
+                                    preview = "сообщение с вложением"
+                                preview = str(preview).replace("\n", " ").strip()[:80]
+                                message_to_send["reply"] = {
+                                    "id": original["id"],
+                                    "username": original_user["username"] if original_user else original.get("username"),
+                                    "content": preview,
+                                    "deleted": False,
+                                }
+                            else:
+                                message_to_send["reply"] = {
+                                    "id": reply_to,
+                                    "username": "Unknown user",
+                                    "content": "Deleted message",
+                                    "deleted": True,
+                                }
+                        if broadcast_attachments:
+                            message_to_send["attachments"] = broadcast_attachments
 
                         # Отправляем всем подключенным WebSocket клиентам
                         sent_count = 0
