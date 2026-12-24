@@ -5,7 +5,6 @@ import hmac
 import io
 import json
 import os
-import subprocess
 import time
 from aiohttp import web
 from config import CURRENT_DIR, TURN_SECRET_KEY
@@ -14,31 +13,31 @@ from handlers.websocket import broadcast_to_server
 from PIL import Image
 
 
-REACTION_EMOJI_GENERATOR = os.path.abspath(os.path.join(
-    CURRENT_DIR, '..', 'frontend', 'static', 'js', 'reaction-emojis.js'
-))
 SKIN_TONE_CODEPOINTS = frozenset(range(0x1F3FB, 0x1F400))
+EMOJI_TEST_FILE = os.path.join(CURRENT_DIR, 'emoji_data', 'emoji-test.txt')
 
 
 def _load_allowed_reactions():
-    if not os.path.isfile(REACTION_EMOJI_GENERATOR):
-        raise FileNotFoundError(f'Reaction emoji generator not found: {REACTION_EMOJI_GENERATOR}')
+    if not os.path.isfile(EMOJI_TEST_FILE):
+        raise FileNotFoundError(f'Emoji test data not found: {EMOJI_TEST_FILE}')
 
-    script = (
-        "const fs = require('fs');"
-        "const vm = require('vm');"
-        "const generatorPath = process.env.REACTION_EMOJI_GENERATOR;"
-        "const context = { console };"
-        "context.globalThis = context;"
-        "vm.createContext(context);"
-        "vm.runInContext(fs.readFileSync(generatorPath, 'utf8'), context);"
-        "process.stdout.write(JSON.stringify(context.getChatReactionEmojis()));"
-    )
-    env = os.environ.copy()
-    env['REACTION_EMOJI_GENERATOR'] = REACTION_EMOJI_GENERATOR
-    output = subprocess.check_output(['node', '-e', script], env=env)
-    reactions = json.loads(output.decode('utf-8'))
-    return tuple(emoji for emoji in reactions if isinstance(emoji, str) and emoji)
+    reactions = []
+    seen = set()
+    with open(EMOJI_TEST_FILE, encoding='utf-8') as emoji_file:
+        for raw_line in emoji_file:
+            line = raw_line.strip()
+            if not line or line.startswith('#') or '; fully-qualified' not in line:
+                continue
+            codepoints = line.split(';', 1)[0].split()
+            emoji = ''.join(chr(int(codepoint, 16)) for codepoint in codepoints)
+            if emoji in seen or any(ord(char) in SKIN_TONE_CODEPOINTS for char in emoji):
+                continue
+            seen.add(emoji)
+            reactions.append(emoji)
+
+    if not reactions:
+        raise RuntimeError(f'No fully-qualified reactions found in {EMOJI_TEST_FILE}')
+    return tuple(reactions)
 
 
 ALLOWED_REACTION_LIST = _load_allowed_reactions()
