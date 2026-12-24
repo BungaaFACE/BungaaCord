@@ -480,7 +480,17 @@ class ChatManager {
             body: formData
         });
 
-        const data = await response.json();
+        const raw = await response.text();
+        let data;
+        try {
+            data = JSON.parse(raw);
+        } catch (error) {
+            throw new Error(
+                response.status === 413
+                    ? `Файл ${file.name} слишком большой (макс 50MB)`
+                    : `Не удалось загрузить ${file.name}`
+            );
+        }
         if (data.status !== 'ok' || !data.file || !data.file.url) {
             throw new Error(data.error || `Не удалось загрузить ${file.name}`);
         }

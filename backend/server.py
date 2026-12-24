@@ -4,7 +4,7 @@ import asyncio
 from loguru import logger
 from aiohttp import web
 
-from config import ADMIN_UUID, ADMIN_USERNAME, CERT_FILEPATH, CURRENT_DIR, KEY_FILEPATH, PROTOCOL, HOST, PORT, MAX_CHAT_MESSAGES
+from config import ADMIN_UUID, ADMIN_USERNAME, CERT_FILEPATH, CURRENT_DIR, KEY_FILEPATH, PROTOCOL, HOST, PORT, MAX_CHAT_MESSAGES, MAX_UPLOAD_SIZE
 from database import db
 from handlers.middlewares import is_admin_middleware, is_user_middleware, cors_middleware
 from handlers.admin_handlers import (
@@ -56,14 +56,14 @@ async def main():
         ssl_context.load_cert_chain(CERT_FILEPATH, KEY_FILEPATH)
         ssl_params['ssl_context'] = ssl_context
 
-    main_app = web.Application(middlewares=[cors_middleware])
+    main_app = web.Application(middlewares=[cors_middleware], client_max_size=MAX_UPLOAD_SIZE)
 
     # Настройка маршрутов
     main_app.router.add_get('/ws', websocket_handler)
     main_app.router.add_static('/static/', path=f'{CURRENT_DIR}/static', name='static')
 
     # API SECTION
-    api_app = web.Application(middlewares=[is_user_middleware])
+    api_app = web.Application(middlewares=[is_user_middleware], client_max_size=MAX_UPLOAD_SIZE)
     api_app.router.add_get('/messages', get_messages)
     api_app.router.add_delete('/messages', delete_chat_message)
     api_app.router.add_put('/messages', edit_chat_message)

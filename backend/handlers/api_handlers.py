@@ -7,7 +7,7 @@ import json
 import os
 import time
 from aiohttp import web
-from config import CURRENT_DIR, TURN_SECRET_KEY
+from config import CURRENT_DIR, MAX_UPLOAD_SIZE, TURN_SECRET_KEY
 from database import db
 from handlers.websocket import broadcast_to_server
 from PIL import Image
@@ -618,7 +618,7 @@ async def upload_media(request):
                 f.write(chunk)
 
         # Проверяем размер файла (макс 50MB)
-        if size > 50 * 1024 * 1024:
+        if size > MAX_UPLOAD_SIZE:
             os.remove(media_path)
             return web.json_response({
                 "status": "error",
@@ -755,8 +755,6 @@ async def get_turn_creds(request):
         # HMAC-SHA1
         digester = hmac.new(TURN_SECRET_KEY.encode('utf-8'), username.encode('utf-8'), hashlib.sha1)
         password = base64.b64encode(digester.digest()).decode('utf-8')
-
-        print(f"🔍 TURN credentials generated: {username} {password}")
 
         return web.json_response({
             "turn_username": username,
