@@ -4,14 +4,16 @@
     <meta charset="UTF-8">
     <title>BungaaCord - Голосовой чат</title>
     <link rel="stylesheet" href="../static/css/styles.css">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 </head>
 <body>
     <div class="app-layout">
+        <div class="sidebar-backdrop" id="sidebarBackdrop" hidden></div>
         <!-- Боковая панель с каналами -->
-        <div class="sidebar">
+        <div class="sidebar" id="sidebar">
             <div class="sidebar-header">
                 <h2>BungaaCord</h2>
+                <button type="button" class="sidebar-close-btn" id="sidebarCloseBtn" aria-label="Закрыть меню">✕</button>
             </div>
             
             <!-- Список голосовых каналов -->
@@ -60,6 +62,40 @@
         
         <!-- Основное содержимое -->
         <div class="main-content">
+            <header class="mobile-header">
+                <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Открыть каналы" aria-controls="sidebar" aria-expanded="false">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </button>
+                <div class="mobile-header-title">
+                    <span class="mobile-header-app">BungaaCord</span>
+                    <span class="mobile-header-channel" id="mobileHeaderChannel">Чат</span>
+                </div>
+            </header>
+            <div class="mobile-voice-bar" id="mobileVoiceBar" hidden>
+                <div class="mobile-voice-channel">
+                    <div class="mobile-voice-channel-header">
+                        <span class="channel-icon">🔊</span>
+                        <span class="mobile-voice-channel-name" id="mobileVoiceChannelName">Голосовой канал</span>
+                    </div>
+                    <div class="mobile-voice-members members-list" id="mobileVoiceMembers"></div>
+                </div>
+                <div class="mobile-voice-bar-buttons">
+                    <button type="button" class="voice-panel-btn" id="mobileVoiceScreenBtn" title="Начать демонстрацию экрана">
+                        <span class="btn-icon">🖥️</span>
+                    </button>
+                    <button type="button" class="voice-panel-btn" id="mobileVoiceMicBtn" title="Выключить микрофон">
+                        <span class="btn-icon">🎤</span>
+                    </button>
+                    <button type="button" class="voice-panel-btn" id="mobileVoiceDeafenBtn" title="Заглушить звук">
+                        <span class="btn-icon">🔊</span>
+                    </button>
+                    <button type="button" class="voice-panel-btn voice-panel-exit" id="mobileVoiceLeaveBtn" title="Покинуть канал">
+                        <span class="btn-icon">❌</span>
+                    </button>
+                </div>
+            </div>
             <div class="screenshares-list" id="screenSharesList">
                 <!-- Демонстрации экрана будут добавляться динамически -->
             </div>
@@ -95,12 +131,14 @@
                     </div>
                     <div class="chat-input-wrapper">
                         <div class="chat-input-box" id="chatInputBox">
-                            <textarea id="chatInput" placeholder="Введите сообщение... (Ctrl+V для вставки изображения/видео)" rows="3"></textarea>
+                            <div class="chat-input-row">
+                                <textarea id="chatInput" placeholder="Введите сообщение..." rows="1"></textarea>
+                                <button id="attachFileBtn" class="attach-btn" title="Прикрепить файл" aria-label="Прикрепить файл">📎</button>
+                                <button id="sendMessageBtn" class="send-btn" title="Отправить" aria-label="Отправить">
+                                    <span class="send-btn-icon" aria-hidden="true">➤</span>
+                                </button>
+                            </div>
                             <div class="chat-attachments" id="chatAttachments" hidden></div>
-                        </div>
-                        <div class="chat-buttons">
-                            <button id="attachFileBtn" class="attach-btn" title="Прикрепить файл">📎</button>
-                            <button id="sendMessageBtn" class="send-btn">Отправить</button>
                         </div>
                     </div>
                     <input type="file" id="fileInput" accept="image/*,video/*" multiple style="display: none;">
@@ -193,11 +231,11 @@
                             <button class="rnnoise-intensity-btn active" data-intensity="1.0" title="Высокий уровень">Высокий</button>
                         </div>
                     </div>
-                    </div>
                 </div>
             </div>
         </div>
     </div>
+    <script src="../static/js/mobile.js" defer></script>
     <script src="../static/js/uiFunctions.js" defer></script>
     <script src="../static/js/user.js" defer></script>
     <script src="../static/js/websocket.js" defer></script>

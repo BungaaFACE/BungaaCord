@@ -87,6 +87,7 @@ class ChatManager {
         this.hasUnreadBelow = false;
         this.chatUserScroll = false;
         this.chatPointerActive = false;
+        this.suppressNextMessageClick = false;
         this.chatUserScrollTimer = null;
         this.chatContentResizeObserver = null;
         this.reactionEmojis = [];
@@ -124,7 +125,12 @@ class ChatManager {
         });
         
         // Прикрепление файла
-        this.attachFileBtn.addEventListener('click', () => this.fileInput.click());
+        this.attachFileBtn.addEventListener('click', () => {
+            this.fileInput.click();
+            this.attachFileBtn.blur();
+        });
+        this.chatInput.addEventListener('input', () => this.resizeChatInput());
+        this.resizeChatInput();
         this.fileInput.addEventListener('change', (e) => this.handleFileSelect(e));
         
         // Drag and drop для файлов на весь контейнер чата
@@ -156,6 +162,7 @@ class ChatManager {
         this.modalImage.addEventListener('mousedown', (e) => this.startModalPan(e));
         document.addEventListener('mousemove', (e) => this.moveModalPan(e));
         document.addEventListener('mouseup', () => this.stopModalPan());
+        this.bindModalTouchGestures();
         window.addEventListener('resize', () => {
             if (this.modal.style.display === 'block') {
                 this.applyModalTransform();
@@ -174,6 +181,10 @@ class ChatManager {
         });
 
         document.addEventListener('click', (e) => {
+            if (this.suppressNextMessageClick) {
+                this.suppressNextMessageClick = false;
+                return;
+            }
             if (!e.target.closest('.chat-message-menu')) {
                 this.closeMessageMenus();
             }
@@ -272,7 +283,7 @@ class ChatManager {
             }
             
             this.chatInput.value = '';
-            this.chatInput.style.height = 'auto';
+            this.resizeChatInput();
             this.clearPendingAttachments();
             this.finishMessageReply();
             
@@ -654,6 +665,7 @@ class ChatManager {
                 event.stopPropagation();
                 this.openMessageMenu(messageData.id, event.clientX, event.clientY);
             });
+            this.bindMessageLongPress(messageBlock, messageData.id);
         }
         
         return messageBlock;
@@ -949,7 +961,7 @@ class ChatManager {
     hideModal() {
         this.stopModalPan();
         this.modal.style.display = 'none';
-        document.body.style.overflow = 'auto';
+        document.body.style.overflow = 'hidden';
         this.modalImage.removeAttribute('src');
         this.resetModalView();
     }
@@ -1020,15 +1032,20 @@ class ChatManager {
     }
 
     startModalPan(event) {
-        if (event.button !== 0 || !this.canPanModalImage()) {
+        if ((event.button != null && event.button !== 0) || !this.canPanModalImage()) {
+            return;
+        }
+
+        const point = this.getModalPointer(event);
+        if (!point) {
             return;
         }
 
         event.preventDefault();
         this.modalDragging = true;
         this.modalDidPan = false;
-        this.modalDragStartX = event.clientX;
-        this.modalDragStartY = event.clientY;
+        this.modalDragStartX = point.clientX;
+        this.modalDragStartY = point.clientY;
         this.modalPanStartX = this.modalPanX;
         this.modalPanStartY = this.modalPanY;
         this.modalImage.classList.add('is-panning');
@@ -1039,12 +1056,128 @@ class ChatManager {
             return;
         }
 
-        this.modalPanX = this.modalPanStartX + (event.clientX - this.modalDragStartX);
-        this.modalPanY = this.modalPanStartY + (event.clientY - this.modalDragStartY);
-        if (Math.abs(event.clientX - this.modalDragStartX) > 3 || Math.abs(event.clientY - this.modalDragStartY) > 3) {
+        const point = this.getModalPointer(event);
+        if (!point) {
+            return;
+        }
+
+        this.modalPanX = this.modalPanStartX + (point.clientX - this.modalDragStartX);
+        this.modalPanY = this.modalPanStartY + (point.clientY - this.modalDragStartY);
+        if (Math.abs(point.clientX - this.modalDragStartX) > 3 || Math.abs(point.clientY - this.modalDragStartY) > 3) {
             this.modalDidPan = true;
         }
         this.applyModalTransform();
+    }
+
+    getModalPointer(event) {
+        if (event.touches && event.touches.length) {
+            return event.touches[0];
+        }
+        if (event.changedTouches && event.changedTouches.length) {
+            return event.changedTouches[0];
+        }
+        if (typeof event.clientX === 'number') {
+            return event;
+        }
+        return null;
+    }
+
+    bindModalTouchGestures() {
+        this.modalPinchStartDistance = 0;
+        this.modalPinchStartScale = 1;
+
+        this.modalImage.addEventListener('touchstart', (event) => {
+            if (event.touches.length === 2) {
+                event.preventDefault();
+                this.stopModalPan();
+                this.modalPinchStartDistance = this.getTouchDistance(event.touches);
+                this.modalPinchStartScale = this.modalScale;
+                return;
+            }
+            if (event.touches.length === 1) {
+                this.startModalPan(event);
+            }
+        }, { passive: false });
+
+        this.modalImage.addEventListener('touchmove', (event) => {
+            if (event.touches.length === 2 && this.modalPinchStartDistance) {
+                event.preventDefault();
+                const distance = this.getTouchDistance(event.touches);
+                const nextScale = this.modalPinchStartScale * (distance / this.modalPinchStartDistance);
+                this.modalScale = Math.min(
+                    this.modalMaxScale,
+                    Math.max(this.modalMinScale, Number(nextScale.toFixed(2)))
+                );
+                if (!this.canPanModalImage()) {
+                    this.modalPanX = 0;
+                    this.modalPanY = 0;
+                }
+                this.modalDidPan = true;
+                this.applyModalTransform();
+                return;
+            }
+            if (this.modalDragging) {
+                event.preventDefault();
+                this.moveModalPan(event);
+            }
+        }, { passive: false });
+
+        this.modalImage.addEventListener('touchend', () => {
+            this.modalPinchStartDistance = 0;
+            this.stopModalPan();
+        });
+        this.modalImage.addEventListener('touchcancel', () => {
+            this.modalPinchStartDistance = 0;
+            this.stopModalPan();
+        });
+    }
+
+    getTouchDistance(touches) {
+        const dx = touches[0].clientX - touches[1].clientX;
+        const dy = touches[0].clientY - touches[1].clientY;
+        return Math.hypot(dx, dy) || 1;
+    }
+
+    bindMessageLongPress(messageBlock, messageId) {
+        let timer = null;
+        let startX = 0;
+        let startY = 0;
+
+        const clearTimer = () => {
+            if (timer) {
+                clearTimeout(timer);
+                timer = null;
+            }
+        };
+
+        messageBlock.addEventListener('touchstart', (event) => {
+            if (event.touches.length !== 1) {
+                clearTimer();
+                return;
+            }
+            const touch = event.touches[0];
+            startX = touch.clientX;
+            startY = touch.clientY;
+            clearTimer();
+            timer = setTimeout(() => {
+                timer = null;
+                this.suppressNextMessageClick = true;
+                this.openMessageMenu(messageId, startX, startY);
+            }, 420);
+        }, { passive: true });
+
+        messageBlock.addEventListener('touchmove', (event) => {
+            if (!timer || !event.touches.length) {
+                return;
+            }
+            const touch = event.touches[0];
+            if (Math.abs(touch.clientX - startX) > 10 || Math.abs(touch.clientY - startY) > 10) {
+                clearTimer();
+            }
+        }, { passive: true });
+
+        messageBlock.addEventListener('touchend', clearTimer);
+        messageBlock.addEventListener('touchcancel', clearTimer);
     }
 
     stopModalPan() {
@@ -2070,6 +2203,24 @@ class ChatManager {
         }
     }
 
+    resizeChatInput() {
+        if (!this.chatInput) {
+            return;
+        }
+
+        const styles = window.getComputedStyle(this.chatInput);
+        const lineHeight = parseFloat(styles.lineHeight) || 20;
+        const padding = (parseFloat(styles.paddingTop) || 0) + (parseFloat(styles.paddingBottom) || 0);
+        const minHeight = lineHeight + padding;
+        const maxHeight = (lineHeight * 3) + padding;
+
+        this.chatInput.style.height = `${minHeight}px`;
+        const contentHeight = this.chatInput.value ? this.chatInput.scrollHeight : minHeight;
+        const nextHeight = Math.min(Math.max(contentHeight, minHeight), maxHeight);
+        this.chatInput.style.height = `${nextHeight}px`;
+        this.chatInput.style.overflowY = contentHeight > maxHeight + 1 ? 'auto' : 'hidden';
+    }
+
     setEditModeUi(isEditing) {
         if (this.chatEditBanner) {
             this.chatEditBanner.hidden = !isEditing;
@@ -2077,7 +2228,8 @@ class ChatManager {
         this.chatInput.placeholder = isEditing
             ? 'Измените сообщение...'
             : this.defaultInputPlaceholder;
-        this.sendMessageBtn.textContent = isEditing ? 'Сохранить' : this.defaultSendButtonText;
+        this.sendMessageBtn.title = isEditing ? 'Сохранить' : 'Отправить';
+        this.sendMessageBtn.setAttribute('aria-label', isEditing ? 'Сохранить' : 'Отправить');
     }
 
     startMessageEdit(messageId) {
@@ -2106,7 +2258,7 @@ class ChatManager {
 
         this.editingMessageId = messageId;
         this.chatInput.value = this.getMessageText(messageData);
-        this.chatInput.style.height = 'auto';
+        this.resizeChatInput();
         if (this.chatEditBannerPreview) {
             const username = messageData.username ? `${messageData.username}: ` : '';
             this.chatEditBannerPreview.textContent = `${username}${this.getEditPreviewText(messageData)}`;
@@ -2129,7 +2281,7 @@ class ChatManager {
         this.highlightEditedMessage(null);
         this.setEditModeUi(false);
         this.chatInput.value = this.editDraftText;
-        this.chatInput.style.height = 'auto';
+        this.resizeChatInput();
         this.pendingAttachments.forEach((attachment) => this.revokeAttachmentPreview(attachment));
         this.pendingAttachments = this.editDraftAttachments;
         this.editDraftText = '';

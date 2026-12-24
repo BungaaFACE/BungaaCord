@@ -60,20 +60,23 @@ async function loadVoiceRooms() {
 }
 
 // Обновление индикатора громкости участника
+function getMemberElements(peerUuid) {
+    return document.querySelectorAll(`.member-item[data-peer-uuid="${peerUuid}"]`);
+}
+
 function updatePeerVolumeIndicator(peerUuid, isSpeaking) {
-    const memberElement = document.querySelector(`[data-peer-uuid="${peerUuid}"]`);
-    if (!memberElement) return;
-    
-    const statusIndicator = memberElement.querySelector('.status-indicator');
-    if (!statusIndicator) return;
-    
-    if (isSpeaking) {
-        statusIndicator.classList.add('speaking');
-        memberElement.classList.add('speaking');
-    } else {
-        statusIndicator.classList.remove('speaking');
-        memberElement.classList.remove('speaking');
-    }
+    getMemberElements(peerUuid).forEach((memberElement) => {
+        const statusIndicator = memberElement.querySelector('.status-indicator');
+        if (!statusIndicator) return;
+
+        if (isSpeaking) {
+            statusIndicator.classList.add('speaking');
+            memberElement.classList.add('speaking');
+        } else {
+            statusIndicator.classList.remove('speaking');
+            memberElement.classList.remove('speaking');
+        }
+    });
 }
 
 
@@ -90,8 +93,10 @@ function showMemberContextMenu(event, user_uuid, username) {
     menu.id = 'memberContextMenu';
     menu.className = 'context-menu';
     menu.style.position = 'fixed';
-    menu.style.left = `${event.clientX}px`;
-    menu.style.top = `${event.clientY}px`;
+    const menuX = event.clientX;
+    const menuY = event.clientY;
+    menu.style.left = `${menuX}px`;
+    menu.style.top = `${menuY}px`;
     menu.style.zIndex = '10000';
     menu.style.background = '#36393f';
     menu.style.border = '1px solid #4f545c';
@@ -162,6 +167,12 @@ function showMemberContextMenu(event, user_uuid, username) {
     
     // Добавляем меню на страницу
     document.body.appendChild(menu);
+
+    const menuRect = menu.getBoundingClientRect();
+    const maxLeft = window.innerWidth - menuRect.width - 8;
+    const maxTop = window.innerHeight - menuRect.height - 8;
+    menu.style.left = `${Math.max(8, Math.min(menuX, maxLeft))}px`;
+    menu.style.top = `${Math.max(8, Math.min(menuY, maxTop))}px`;
     
     // Закрываем меню при клике вне его
     const closeMenu = (e) => {
@@ -174,6 +185,47 @@ function showMemberContextMenu(event, user_uuid, username) {
     setTimeout(() => {
         document.addEventListener('click', closeMenu);
     }, 100);
+}
+
+function bindMemberLongPress(member, userUuid, username) {
+    let timer = null;
+    let startX = 0;
+    let startY = 0;
+
+    const clearTimer = () => {
+        if (timer) {
+            clearTimeout(timer);
+            timer = null;
+        }
+    };
+
+    member.addEventListener('touchstart', (event) => {
+        if (event.touches.length !== 1) {
+            clearTimer();
+            return;
+        }
+        const touch = event.touches[0];
+        startX = touch.clientX;
+        startY = touch.clientY;
+        clearTimer();
+        timer = setTimeout(() => {
+            timer = null;
+            showMemberContextMenu({ clientX: startX, clientY: startY }, userUuid, username);
+        }, 420);
+    }, { passive: true });
+
+    member.addEventListener('touchmove', (event) => {
+        if (!timer || !event.touches.length) {
+            return;
+        }
+        const touch = event.touches[0];
+        if (Math.abs(touch.clientX - startX) > 10 || Math.abs(touch.clientY - startY) > 10) {
+            clearTimer();
+        }
+    }, { passive: true });
+
+    member.addEventListener('touchend', clearTimer);
+    member.addEventListener('touchcancel', clearTimer);
 }
 
 
@@ -241,7 +293,7 @@ function createMemberElement(data) {
     liveStatus.className = 'live-status';
     liveStatus.textContent = 'В ЭФИРЕ';
     liveStatus.style.display = 'none';
-    liveStatus.id = `live-status-${data.user_uuid}`;
+    liveStatus.dataset.peerUuid = data.user_uuid;
     liveStatus.addEventListener("click", function (event) {
         sendDemonstrationRequest(data.user_uuid);
     });
@@ -291,6 +343,7 @@ function createMemberElement(data) {
             e.preventDefault();
             showMemberContextMenu(e, data.user_uuid, data.username);
         });
+        bindMemberLongPress(member, data.user_uuid, data.username);
     }
     
     return member;
@@ -328,7 +381,11 @@ function updateParticipantsList() {
             updateUserSoundIndicator(user_uuid, is_deafened);
             updateUserLiveStatus(user_uuid, is_streaming);
         });
-    })
+    });
+
+    if (typeof renderMobileVoiceMembers === 'function') {
+        renderMobileVoiceMembers();
+    }
 }
 
 
@@ -464,44 +521,31 @@ function updateVoicePanelButtons() {
 
 // Показ/скрытие статуса "В ЭФИРЕ" для участника
 function updateUserLiveStatus(peerUuid, show) {
-    const liveStatus = document.getElementById(`live-status-${peerUuid}`);
-    if (liveStatus) {
-        if (show) {
-            liveStatus.style.display = 'inline-flex';
-        } else {
-            liveStatus.style.display = 'none';
-        }
-    }
+    getMemberElements(peerUuid).forEach((memberElement) => {
+        const liveStatus = memberElement.querySelector('.live-status');
+        if (!liveStatus) return;
+        liveStatus.style.display = show ? 'inline-flex' : 'none';
+    });
 }
 
 // Обновление индикатора микрофона текущего пользователя
 function updateUserMicIndicator(UserUuid, isMicMuted) {
-    const currentUserElement = document.querySelector(`[data-peer-uuid="${UserUuid}"]`);
-    if (!currentUserElement) return;
-    
-    const micIcon = currentUserElement.querySelector('.status-icon[data-icon-type="mic"]');
-    if (!micIcon) return;
-    
-    if (isMicMuted) {
-        micIcon.style.display = "inline-block";
-    } else {
-        micIcon.style.display = "none";
-    }
+    getMemberElements(UserUuid).forEach((currentUserElement) => {
+        const micIcon = currentUserElement.querySelector('.status-icon[data-icon-type="mic"]');
+        if (!micIcon) return;
+
+        micIcon.style.display = isMicMuted ? 'inline-block' : 'none';
+    });
 }
 
 // Обновление индикатора звука текущего пользователя
 function updateUserSoundIndicator(UserUuid, isDeafened) {
-    const currentUserElement = document.querySelector(`[data-peer-uuid="${UserUuid}"]`);
-    if (!currentUserElement) return;
-    
-    const soundIcon = currentUserElement.querySelector('.status-icon[data-icon-type="sound"]');
-    if (!soundIcon) return;
-    
-    if (isDeafened) {
-        soundIcon.style.display = "inline-block";
-    } else {
-        soundIcon.style.display = "none";
-    }
+    getMemberElements(UserUuid).forEach((currentUserElement) => {
+        const soundIcon = currentUserElement.querySelector('.status-icon[data-icon-type="sound"]');
+        if (!soundIcon) return;
+
+        soundIcon.style.display = isDeafened ? 'inline-block' : 'none';
+    });
 }
 
 // Обработка обновления статуса участника
@@ -555,8 +599,9 @@ function showNotification(message, type = 'info') {
     notification.textContent = message;
     notification.style.cssText = `
         position: fixed;
-        top: 20px;
-        right: 20px;
+        top: max(12px, env(safe-area-inset-top));
+        right: max(12px, env(safe-area-inset-right));
+        left: auto;
         padding: 12px 20px;
         border-radius: 8px;
         color: white;
@@ -565,7 +610,7 @@ function showNotification(message, type = 'info') {
         opacity: 0;
         transform: translateY(-20px);
         transition: all 0.3s ease;
-        max-width: 300px;
+        max-width: min(300px, calc(100vw - 24px));
         word-wrap: break-word;
     `;
     

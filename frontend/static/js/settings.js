@@ -29,7 +29,7 @@ function initializeSettingsModal() {
         closeSettings.addEventListener('click', function() {
             if (settingsModal) {
                 settingsModal.style.display = 'none';
-                document.body.style.overflow = 'auto'; // Восстанавливаем прокрутку фона
+                document.body.style.overflow = 'hidden';
             }
         });
     }
@@ -39,7 +39,7 @@ function initializeSettingsModal() {
         settingsModal.addEventListener('click', function(event) {
             if (event.target === settingsModal) {
                 settingsModal.style.display = 'none';
-                document.body.style.overflow = 'auto'; // Восстанавливаем прокрутку фона
+                document.body.style.overflow = 'hidden';
             }
         });
     }
@@ -48,7 +48,7 @@ function initializeSettingsModal() {
     document.addEventListener('keydown', function(event) {
         if (event.key === 'Escape' && settingsModal && settingsModal.style.display === 'block') {
             settingsModal.style.display = 'none';
-            document.body.style.overflow = 'auto'; // Восстанавливаем прокрутку фона
+            document.body.style.overflow = 'hidden';
         }
     });
     

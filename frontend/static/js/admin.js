@@ -111,11 +111,11 @@ function renderUsersTable(users) {
         const loginTarget = window.electronAPI ? '_self' : '_blank';
         
         row.innerHTML = `
-            <td>${escapeHtml(user.username)}</td>
-            <td><code>${escapeHtml(user.uuid)}</code></td>
-            <td>${user.is_admin ? '<span class="admin-badge">Администратор</span>' : 'Пользователь'}</td>
-            <td><a href="${loginLink}" class="login-link" data-uuid="${escapeHtml(user.uuid)}" target="${loginTarget}">Войти</a></td>
-            <td><button class="delete-btn" data-uuid="${escapeHtml(user.uuid)}" data-username="${escapeHtml(user.username)}" ${user.uuid === currentAdminUUID ? 'disabled' : ''}>Удалить</button></td>
+            <td data-label="Имя пользователя">${escapeHtml(user.username)}</td>
+            <td data-label="UUID"><code>${escapeHtml(user.uuid)}</code></td>
+            <td data-label="Роль">${user.is_admin ? '<span class="admin-badge">Администратор</span>' : 'Пользователь'}</td>
+            <td data-label="Ссылка для входа"><a href="${loginLink}" class="login-link" data-uuid="${escapeHtml(user.uuid)}" target="${loginTarget}">Войти</a></td>
+            <td data-label="Действия"><button class="delete-btn" data-uuid="${escapeHtml(user.uuid)}" data-username="${escapeHtml(user.username)}" ${user.uuid === currentAdminUUID ? 'disabled' : ''}>Удалить</button></td>
         `;
         
         tbody.appendChild(row);
