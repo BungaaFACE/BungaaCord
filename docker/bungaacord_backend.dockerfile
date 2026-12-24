@@ -1,5 +1,5 @@
 # Backend Dockerfile for BungaaCord
-FROM python:slim
+FROM python:3.14-slim
 
 WORKDIR /app
 
