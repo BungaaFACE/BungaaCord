@@ -6,6 +6,12 @@
     <link rel="stylesheet" href="../static/css/styles.css">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <style>
+        html, body {
+            height: auto;
+            min-height: 100%;
+            overflow: auto;
+        }
+
         .admin-container {
             max-width: 1200px;
             margin: 0 auto;
@@ -77,6 +83,35 @@
         .form-group input[type="text"]:focus {
             outline: none;
             border-color: #5865f2;
+        }
+
+        .uuid-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .uuid-row input[type="text"] {
+            flex: 1;
+        }
+
+        .uuid-refresh-btn {
+            flex-shrink: 0;
+            width: 42px;
+            height: 42px;
+            padding: 0;
+            border: 1px solid #4f545c;
+            border-radius: 3px;
+            background: #4f545c;
+            color: white;
+            font-size: 18px;
+            line-height: 1;
+            cursor: pointer;
+        }
+
+        .uuid-refresh-btn:hover {
+            background: #5f6570;
+            border-color: #5f6570;
         }
         
         .checkbox-group {
@@ -241,7 +276,10 @@
                 
                 <div class="form-group">
                     <label for="uuid">UUID</label>
-                    <input type="text" id="uuid" name="uuid" readonly>
+                    <div class="uuid-row">
+                        <input type="text" id="uuid" name="uuid" readonly>
+                        <button type="button" class="uuid-refresh-btn" id="refreshUuidBtn" title="Сгенерировать новый UUID" aria-label="Сгенерировать новый UUID">↻</button>
+                    </div>
                 </div>
                 
                 <div class="form-group">

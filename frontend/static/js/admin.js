@@ -114,7 +114,7 @@ function renderUsersTable(users) {
             <td>${escapeHtml(user.username)}</td>
             <td><code>${escapeHtml(user.uuid)}</code></td>
             <td>${user.is_admin ? '<span class="admin-badge">Администратор</span>' : 'Пользователь'}</td>
-            <td><a href="${loginLink}" class="login-link" target="${loginTarget}">Войти</a></td>
+            <td><a href="${loginLink}" class="login-link" data-uuid="${escapeHtml(user.uuid)}" target="${loginTarget}">Войти</a></td>
             <td><button class="delete-btn" data-uuid="${escapeHtml(user.uuid)}" data-username="${escapeHtml(user.username)}" ${user.uuid === currentAdminUUID ? 'disabled' : ''}>Удалить</button></td>
         `;
         
@@ -128,6 +128,28 @@ function renderUsersTable(users) {
     document.querySelectorAll('.delete-btn').forEach(btn => {
         btn.addEventListener('click', handleDeleteUser);
     });
+
+    document.querySelectorAll('.login-link').forEach(link => {
+        link.addEventListener('click', handleLoginAsUser);
+    });
+}
+
+async function handleLoginAsUser(event) {
+    if (!window.electronAPI || typeof window.electronAPI.openUserWindow !== 'function') {
+        return;
+    }
+
+    event.preventDefault();
+    const uuid = event.currentTarget.getAttribute('data-uuid');
+    if (!uuid) {
+        return;
+    }
+
+    try {
+        await window.electronAPI.openUserWindow(uuid);
+    } catch (error) {
+        showError('Не удалось открыть окно пользователя: ' + error.message);
+    }
 }
 
 // Создание нового пользователя
@@ -264,6 +286,13 @@ async function init() {
     
     // Генерируем UUID по умолчанию
     document.getElementById('uuid').value = generateUUID();
+
+    const refreshUuidBtn = document.getElementById('refreshUuidBtn');
+    if (refreshUuidBtn) {
+        refreshUuidBtn.addEventListener('click', () => {
+            document.getElementById('uuid').value = generateUUID();
+        });
+    }
     
     // Обработчик отправки формы
     document.getElementById('createUserForm').addEventListener('submit', async (e) => {

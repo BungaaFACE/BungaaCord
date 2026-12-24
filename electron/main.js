@@ -29,6 +29,7 @@ let userUuid = null;
 let audioCapturePids = [];
 let windowScanInterval = null;
 let startupUpdateCheck = true;
+const guestWindows = new Map();
 
 if (process.platform === 'win32') {
     app.setAppUserModelId(app.name)
@@ -182,13 +183,124 @@ async function createWindow() {
         mainWindow.loadURL(`file://${path.join(__dirname, 'build', 'error.html')}?${errorParams.toString()}`);
     });
 
+    attachWindowOpenHandler(mainWindow);
+
     // Обработка закрытия окна
     mainWindow.on('closed', () => {
         mainWindow = null;
+        closeGuestWindows();
     });
 
     // Создание меню
     createMenu();
+}
+
+function getWindowFromEvent(event) {
+    return BrowserWindow.fromWebContents(event.sender) || mainWindow;
+}
+
+function getFocusedAppWindow() {
+    return BrowserWindow.getFocusedWindow() || mainWindow;
+}
+
+function closeGuestWindows() {
+    for (const guestWindow of guestWindows.values()) {
+        if (guestWindow && !guestWindow.isDestroyed()) {
+            guestWindow.close();
+        }
+    }
+    guestWindows.clear();
+}
+
+function attachWindowOpenHandler(win) {
+    win.webContents.setWindowOpenHandler(({ url }) => {
+        try {
+            const parsed = new URL(url);
+            const targetUuid = parsed.searchParams.get('user');
+            if (targetUuid && parsed.pathname.toLowerCase().endsWith('index.html')) {
+                openUserWindow(targetUuid);
+            }
+        } catch (error) {
+            log.error('Не удалось открыть дополнительное окно:', error);
+        }
+        return { action: 'deny' };
+    });
+}
+
+function openUserWindow(targetUuid) {
+    const uuid = String(targetUuid || '').trim();
+    if (!uuid) {
+        return false;
+    }
+
+    const existing = guestWindows.get(uuid);
+    if (existing && !existing.isDestroyed()) {
+        if (existing.isMinimized()) {
+            existing.restore();
+        }
+        existing.focus();
+        return true;
+    }
+
+    const guestWindow = new BrowserWindow({
+        width: 1200,
+        height: 800,
+        minWidth: 800,
+        minHeight: 600,
+        icon: path.join(__dirname, 'build', 'icon.ico'),
+        title: 'BungaaCord Desktop',
+        webPreferences: {
+            nodeIntegration: false,
+            contextIsolation: true,
+            enableRemoteModule: false,
+            preload: path.join(__dirname, 'preload.js'),
+            // Отдельная сессия: localStorage гостя не пересекается с настройками админа
+            partition: `guest-${uuid}`
+        },
+        show: false,
+        frame: true,
+        titleBarStyle: 'default',
+        backgroundColor: '#2c2f33'
+    });
+
+    guestWindow.loadFile(path.join(getFrontendTemplatesPath(), 'index.html'), {
+        query: {
+            user: uuid
+        }
+    });
+
+    if (mainWindow && !mainWindow.isDestroyed()) {
+        const [mainX, mainY] = mainWindow.getPosition();
+        guestWindow.setPosition(mainX + 40, mainY + 40);
+    }
+
+    guestWindow.once('ready-to-show', () => {
+        guestWindow.show();
+    });
+
+    attachWindowOpenHandler(guestWindow);
+
+    guestWindow.webContents.on('did-fail-load', (event, errorCode, errorDescription, validatedURL) => {
+        if (errorCode === -3) {
+            return;
+        }
+        console.error('Ошибка загрузки страницы:', errorDescription);
+        const errorParams = new URLSearchParams({
+            error: errorDescription,
+            server: validatedURL,
+            user: uuid
+        });
+        guestWindow.loadURL(`file://${path.join(__dirname, 'build', 'error.html')}?${errorParams.toString()}`);
+    });
+
+    guestWindow.on('closed', () => {
+        if (guestWindows.get(uuid) === guestWindow) {
+            guestWindows.delete(uuid);
+        }
+    });
+
+    guestWindows.set(uuid, guestWindow);
+    return true;
 }
 
 function getFrontendTemplatesPath() {
@@ -230,8 +342,9 @@ function createMenu() {
                     label: 'Перезапустить',
                     accelerator: 'CmdOrCtrl+R',
                     click: () => {
-                        if (mainWindow) {
-                            mainWindow.reload();
+                        const win = getFocusedAppWindow();
+                        if (win) {
+                            win.reload();
                         }
                     }
                 },
@@ -277,8 +390,9 @@ function createMenu() {
                     label: 'Перезагрузить',
                     accelerator: 'F5',
                     click: () => {
-                        if (mainWindow) {
-                            mainWindow.reload();
+                        const win = getFocusedAppWindow();
+                        if (win) {
+                            win.reload();
                         }
                     }
                 },
@@ -289,8 +403,9 @@ function createMenu() {
                     label: 'Полноэкранный режим',
                     accelerator: process.platform === 'darwin' ? 'Ctrl+Cmd+F' : 'F11',
                     click: () => {
-                        if (mainWindow) {
-                            mainWindow.setFullScreen(!mainWindow.isFullScreen());
+                        const win = getFocusedAppWindow();
+                        if (win) {
+                            win.setFullScreen(!win.isFullScreen());
                         }
                     }
                 },
@@ -298,8 +413,9 @@ function createMenu() {
                     label: 'Режим разработчика',
                     accelerator: process.platform === 'darwin' ? 'Alt+Cmd+I' : 'Ctrl+Shift+I',
                     click: () => {
-                        if (mainWindow) {
-                            mainWindow.webContents.toggleDevTools();
+                        const win = getFocusedAppWindow();
+                        if (win) {
+                            win.webContents.toggleDevTools();
                         }
                     }
                 },
@@ -366,13 +482,17 @@ ipcMain.handle('copy-image-png', async (event, bytes) => {
     return true;
 });
 
+ipcMain.handle('open-user-window', async (event, uuid) => {
+    return openUserWindow(uuid);
+});
+
 ipcMain.on('show-message-box', async (event, options) => {
-    const result = await dialog.showMessageBox(mainWindow, options);
+    const result = await dialog.showMessageBox(getWindowFromEvent(event), options);
     event.reply('show-message-box-result', result);
 });
 
 ipcMain.on('show-error-dialog', async (event, title, content) => {
-    const result = await dialog.showMessageBox(mainWindow, {
+    const result = await dialog.showMessageBox(getWindowFromEvent(event), {
         type: 'error',
         title: title,
         message: title,
@@ -690,13 +810,19 @@ function registerGlobalShortcuts() {
     // PageDown - переключение кнопки микрофона
     globalShortcut.register('PageDown', () => {
         console.log('Нажата PageDown - переключение микрофона');
-        mainWindow.webContents.executeJavaScript('switchMuteButton();');
+        const win = getFocusedAppWindow();
+        if (win) {
+            win.webContents.executeJavaScript('switchMuteButton();');
+        }
     });
 
     // PageUp - переключение кнопки заглушки звука
     globalShortcut.register('PageUp', () => {
         console.log('Нажата PageUp - переключение заглушки звука');
-        mainWindow.webContents.executeJavaScript('switchMuteAllButton();');
+        const win = getFocusedAppWindow();
+        if (win) {
+            win.webContents.executeJavaScript('switchMuteAllButton();');
+        }
     });
 
     console.log('Глобальные горячие клавиши зарегистрированы');
