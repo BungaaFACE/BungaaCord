@@ -199,6 +199,8 @@ class Database:
 
     def get_message_media_paths(self, message: Dict[str, Any]) -> List[str]:
         """Получить пути медиафайлов, связанных с сообщением"""
+        if not isinstance(message, dict):
+            message = dict(message)
         message_type = message.get('type')
         content = message.get('content') or ''
 

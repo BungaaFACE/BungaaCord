@@ -12,6 +12,9 @@ function connectWebSocket() {
     
     ws.onopen = () => {
         console.log('✓ Подключено к серверу сигнализации');
+        if (window.chatManager) {
+            window.chatManager.setWebSocket(ws);
+        }
         if (ws_reconnect) {
             clearTimeout(ws_reconnect);
             ws_reconnect = null;

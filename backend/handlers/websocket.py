@@ -387,7 +387,11 @@ async def websocket_handler(request):
                                 )
                             except Exception as e:
                                 logger.info(f"Ошибка сохранения mixed-сообщения: {e}")
-                                return
+                                await ws.send_json({
+                                    "type": "error",
+                                    "message": "Не удалось сохранить сообщение",
+                                })
+                                continue
 
                             stored_message = db.get_message_by_id(message_id)
                             message_datetime = (
@@ -406,7 +410,11 @@ async def websocket_handler(request):
                                 )
                             except Exception as e:
                                 logger.info(f"Ошибка сохранения сообщения: {e}")
-                                return
+                                await ws.send_json({
+                                    "type": "error",
+                                    "message": "Не удалось сохранить сообщение",
+                                })
+                                continue
 
                             stored_message = db.get_message_by_id(message_id)
                             message_datetime = (

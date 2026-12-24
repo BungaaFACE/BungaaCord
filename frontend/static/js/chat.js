@@ -2173,10 +2173,6 @@ function initializeChat() {
                 window.chatManager.setWebSocket(window.ws);
                 console.log('✓ Чат инициализирован с WebSocket соединением');
                 clearInterval(waitForWebSocket);
-                return;
-            } else if (window.ws.readyState === WebSocket.CLOSED) {
-                console.log('✗ WebSocket соединение закрыто');
-                clearInterval(waitForWebSocket);
             }
         } else {
             console.log('   WebSocket еще не создан...');

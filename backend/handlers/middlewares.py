@@ -36,6 +36,9 @@ async def cors_middleware(request, handler):
     else:
         response = await handler(request)
 
+    if response is None:
+        return response
+
     response.headers['Access-Control-Allow-Origin'] = '*'  # Можно заменить на конкретный домен
     response.headers['Access-Control-Allow-Methods'] = 'GET, POST, PUT, DELETE, OPTIONS'
     response.headers['Access-Control-Allow-Headers'] = 'Content-Type, Authorization'
