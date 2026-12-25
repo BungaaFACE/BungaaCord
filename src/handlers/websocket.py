@@ -7,6 +7,7 @@ import json
 
 from database import db
 from fcm import send_chat_push, send_read_push
+from handlers.middlewares import is_browser_origin_allowed
 
 # Хранилище комнат и подключений
 rooms = {}  # room_name -> set of WebSocket connections
@@ -92,6 +93,11 @@ async def release_other_voice_sessions(user_uuid, keep_ws):
 
 async def websocket_handler(request):
     """Обработчик WebSocket соединений для сигнализации"""
+    origin = request.headers.get("Origin")
+    if not is_browser_origin_allowed(origin):
+        logger.info(f"Rejected WebSocket from origin={origin}")
+        return web.Response(status=403, text="Forbidden origin")
+
     user_uuid = request.query.get("user", None)
     user = db.get_user_by_uuid(user_uuid)
     username = user["username"]

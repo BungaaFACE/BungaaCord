@@ -1,6 +1,4 @@
-backend/firebase/firebase-service-account.json
+src/firebase/firebase-service-account.json
 **/*firebase-adminsdk*.json
 **/*service-account*.json
-kotlin/
-electron/
 .git/

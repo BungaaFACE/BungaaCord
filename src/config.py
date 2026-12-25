@@ -16,6 +16,7 @@ MAX_UPLOAD_SIZE = 50 * 1024 * 1024
 LOG_FORMAT = '{time} | {level} | {file} | {line} | {function} | {message} | {extra}'
 LOG_FILEPATH = os.getenv('LOG_FILEPATH', '/data/logs/backend_bungaacord.log')
 TURN_SECRET_KEY = os.getenv('TURN_SECRET_KEY')
+ELECTRON_ORIGIN = os.getenv('ELECTRON_ORIGIN', 'bungaacord://app')
 
 CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
 CERT_FILEPATH = os.path.join(CURRENT_DIR, 'cert.pem')

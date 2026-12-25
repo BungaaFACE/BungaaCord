@@ -4,9 +4,5 @@
 *.db
 *.pem
 *.log
-backend/emoji_cache/
-google-services.json
-*firebase-adminsdk*.json
-*service-account*.json
-backend/firebase-service-account.json
-backend/firebase/firebase-service-account.json
+src/emoji_cache/
+src/firebase/firebase-service-account.json

@@ -2,6 +2,23 @@ from aiohttp import web
 from database import db
 from loguru import logger
 
+from config import ELECTRON_ORIGIN
+
+
+def is_browser_origin_allowed(origin):
+    """Native clients do not send Origin. Browser clients must match the Electron app."""
+    return (not origin) or origin == ELECTRON_ORIGIN
+
+
+def apply_cors_headers(response, origin):
+    if origin == ELECTRON_ORIGIN:
+        response.headers['Access-Control-Allow-Origin'] = ELECTRON_ORIGIN
+        response.headers['Vary'] = 'Origin'
+        response.headers['Access-Control-Allow-Methods'] = 'GET, POST, PUT, DELETE, OPTIONS'
+        response.headers['Access-Control-Allow-Headers'] = 'Content-Type, Authorization, Range'
+        response.headers['Access-Control-Expose-Headers'] = 'Content-Length, Content-Range'
+    return response
+
 
 @web.middleware
 async def is_admin_middleware(request, handler):
@@ -31,6 +48,11 @@ async def is_user_middleware(request, handler):
 
 @web.middleware
 async def cors_middleware(request, handler):
+    origin = request.headers.get('Origin')
+    if not is_browser_origin_allowed(origin):
+        logger.info(f"Rejected request from origin={origin}")
+        return web.Response(status=403, text='Forbidden origin')
+
     if request.method == "OPTIONS":
         response = web.Response(status=204)
     else:
@@ -39,9 +61,4 @@ async def cors_middleware(request, handler):
     if response is None:
         return response
 
-    response.headers['Access-Control-Allow-Origin'] = '*'  # Можно заменить на конкретный домен
-    response.headers['Access-Control-Allow-Methods'] = 'GET, POST, PUT, DELETE, OPTIONS'
-    response.headers['Access-Control-Allow-Headers'] = 'Content-Type, Authorization'
-    response.headers['Access-Control-Allow-Credentials'] = 'true'
-
-    return response
+    return apply_cors_headers(response, origin)

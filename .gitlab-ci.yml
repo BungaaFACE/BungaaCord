@@ -18,16 +18,6 @@ build_bungaacord_backend:
     - docker build -f docker/bungaacord_backend.dockerfile -t localhost:5000/bungaacord-backend:latest .
     - docker push localhost:5000/bungaacord-backend:latest
 
-build_bungaacord_frontend:
-  extends: .triggered_template
-  tags:
-    - shell
-  stage: build
-  needs: []
-  script:
-    - docker build -f docker/bungaacord_frontend.dockerfile -t localhost:5000/bungaacord-frontend:latest .
-    - docker push localhost:5000/bungaacord-frontend:latest
-
 deploy_bungaacord_backend:
   extends: 
     - .compose_deploy_template
@@ -46,22 +36,3 @@ deploy_bungaacord_backend:
     NGINX_FILE_DIR: "docker/"
     NGINX_FILE: "nginx_bungaacord_backend.conf"
     DOMAIN_NAME: "bungaacord-backend.bungaa-server.ru"
-    FRONTEND_DOMAIN_NAME: "bungaacord.bungaa-server.ru"
-
-deploy_bungaacord_frontend:
-  extends: 
-    - .compose_deploy_template
-    - .nginx_site_deploy_template
-    - .triggered_template
-  needs: []
-  before_script:
-    - mkdir -p ${SITES_PATH}
-    - mkdir -p ${STATIC_PATH}/bungaacord_frontend
-    - cp -r frontend/static/* ${STATIC_PATH}/bungaacord_frontend/
-  variables:
-    COMPOSE_FILE_DIR: "docker/"
-    COMPOSE_FILE: "compose_bungaacord_frontend.yaml"
-    NGINX_FILE_DIR: "docker/"
-    NGINX_FILE: "nginx_bungaacord_frontend.conf"
-    DOMAIN_NAME: "bungaacord.bungaa-server.ru"
-    BACKEND_DOMAIN_NAME: "bungaacord-backend.bungaa-server.ru"
