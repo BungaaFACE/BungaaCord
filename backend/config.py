@@ -20,6 +20,10 @@ TURN_SECRET_KEY = os.getenv('TURN_SECRET_KEY')
 CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
 CERT_FILEPATH = os.path.join(CURRENT_DIR, 'cert.pem')
 KEY_FILEPATH = os.path.join(CURRENT_DIR, 'key.pem')
+FIREBASE_CREDENTIALS = os.getenv(
+    'FIREBASE_CREDENTIALS',
+    os.path.join(CURRENT_DIR, 'firebase', 'firebase-service-account.json'),
+)
 
 logger.remove()
 logger.add(sys.stdout,

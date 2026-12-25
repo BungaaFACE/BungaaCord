@@ -14,6 +14,7 @@ function connectWebSocket() {
         console.log('✓ Подключено к серверу сигнализации');
         if (window.chatManager) {
             window.chatManager.setWebSocket(ws);
+            window.chatManager.updateChatPresence();
         }
         if (ws_reconnect) {
             clearTimeout(ws_reconnect);
@@ -72,6 +73,10 @@ async function handleServerMessage(data) {
         case 'peer_left':
             handlePeerLeft(data);
             break;
+
+        case 'voice_replaced':
+            handleVoiceReplaced(data);
+            break;
             
         case 'signal':
             await handleSignal(data);
@@ -124,6 +129,12 @@ async function handleServerMessage(data) {
         case 'chat_message_reaction':
             if (window.chatManager) {
                 window.chatManager.applyMessageReactions(data.message_id, data.reactions);
+            }
+            break;
+
+        case 'chat_read':
+            if (window.chatManager) {
+                window.chatManager.applyRemoteRead(data.last_read_id);
             }
             break;
             

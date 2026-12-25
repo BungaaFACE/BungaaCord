@@ -12,9 +12,11 @@ services:
       - ADMIN_UUID=$ADMIN_UUID
       - ADMIN_USERNAME=$ADMIN_USERNAME
       - TURN_SECRET_KEY=$TURN_SECRET_KEY
+      - FIREBASE_CREDENTIALS=/app/firebase/firebase-service-account.json
     volumes:
       - ${STATIC_PATH}/bungaacord_backend:/app/static
       - ${DATA_PATH}/bungaacord_backend/db:/app/db
+      - ${DATA_PATH}/bungaacord_backend/firebase:/app/firebase
 
 networks:
   shared_net:

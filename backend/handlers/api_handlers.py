@@ -6,10 +6,11 @@ import io
 import json
 import os
 import time
+import aiohttp
 from aiohttp import web
 from config import CURRENT_DIR, MAX_REACTIONS_PER_USER_PER_MESSAGE, MAX_UPLOAD_SIZE, TURN_SECRET_KEY
 from database import db
-from handlers.websocket import broadcast_to_server
+from handlers.websocket import apply_chat_read, broadcast_to_server
 from PIL import Image
 
 
@@ -246,6 +247,7 @@ def _attach_reply_info(message, reactions=None):
 async def get_messages(request):
     """Получить последние сообщения из базы данных"""
     try:
+        user_uuid = request.query.get('user', None)
         limit = int(request.query.get('limit', 20))
         raw_messages = db.get_recent_messages(limit)
         reactions_map = db.get_reactions_for_messages([message["id"] for message in raw_messages])
@@ -256,7 +258,8 @@ async def get_messages(request):
         return web.json_response({
             "status": "ok",
             "messages": messages,
-            "total": db.get_message_count()
+            "total": db.get_message_count(),
+            "last_read_id": db.get_last_read_id(user_uuid, initialize=True),
         })
     except Exception as e:
         return web.json_response({
@@ -457,6 +460,64 @@ async def get_reaction_keywords(request):
         "version": ALLOWED_REACTION_KEYWORDS_VERSION,
         "keywords": ALLOWED_REACTION_KEYWORDS,
     })
+
+
+EMOJI_IMAGE_CACHE_DIR = os.path.join(CURRENT_DIR, 'emoji_cache')
+
+
+def _emoji_code_candidates(emoji):
+    codepoints = [ord(char) for char in emoji]
+    variants = []
+    for drop_vs16 in (True, False):
+        filtered = [cp for cp in codepoints if not (drop_vs16 and cp == 0xFE0F)]
+        if not filtered:
+            continue
+        variants.append('_'.join(f'{cp:x}' for cp in filtered))
+        variants.append('_'.join(f'{cp:04x}' for cp in filtered))
+    seen = set()
+    result = []
+    for item in variants:
+        if item not in seen:
+            seen.add(item)
+            result.append(item)
+    return result
+
+
+async def _download_noto_emoji_png(emoji):
+    timeout = aiohttp.ClientTimeout(total=15)
+    async with aiohttp.ClientSession(timeout=timeout) as session:
+        for codes in _emoji_code_candidates(emoji):
+            url = f'https://fonts.gstatic.com/s/e/notoemoji/latest/{codes}/128.png'
+            try:
+                async with session.get(url) as response:
+                    if response.status == 200:
+                        data = await response.read()
+                        if data:
+                            return data
+            except Exception:
+                continue
+    return None
+
+
+async def get_emoji_image(request):
+    """PNG эмодзи для клиентов, у которых нет системного глифа"""
+    emoji = request.query.get('emoji', '')
+    if not is_allowed_reaction(emoji):
+        raise web.HTTPNotFound()
+
+    os.makedirs(EMOJI_IMAGE_CACHE_DIR, exist_ok=True)
+    cache_key = '_'.join(f'{ord(char):x}' for char in emoji)
+    cache_path = os.path.join(EMOJI_IMAGE_CACHE_DIR, f'{cache_key}.png')
+    headers = {'Cache-Control': 'public, max-age=604800'}
+    if os.path.isfile(cache_path) and os.path.getsize(cache_path) > 0:
+        return web.FileResponse(cache_path, headers=headers)
+
+    data = await _download_noto_emoji_png(emoji)
+    if not data:
+        raise web.HTTPNotFound()
+    with open(cache_path, 'wb') as cache_file:
+        cache_file.write(data)
+    return web.Response(body=data, content_type='image/png', headers=headers)
 
 
 async def toggle_message_reaction(request):
@@ -737,6 +798,72 @@ async def upload_avatar(request):
             }
         })
 
+    except Exception as e:
+        return web.json_response({
+            "status": "error",
+            "error": str(e)
+        }, status=500)
+
+
+async def mark_messages_read(request):
+    try:
+        user_uuid = request.query.get('user', None)
+        data = await request.json()
+        try:
+            last_read_id = int(data.get('last_read_id') or 0)
+        except (TypeError, ValueError):
+            return web.json_response({
+                "status": "error",
+                "error": "Invalid last_read_id"
+            }, status=400)
+        if last_read_id <= 0:
+            return web.json_response({
+                "status": "error",
+                "error": "last_read_id is required"
+            }, status=400)
+        next_id = await apply_chat_read(user_uuid, last_read_id)
+        return web.json_response({
+            "status": "ok",
+            "last_read_id": next_id,
+        })
+    except Exception as e:
+        return web.json_response({
+            "status": "error",
+            "error": str(e)
+        }, status=500)
+
+
+async def register_push_token(request):
+    try:
+        user_uuid = request.query.get('user', None)
+        data = await request.json()
+        token = str(data.get('token', '')).strip()
+        if not token:
+            return web.json_response({
+                "status": "error",
+                "error": "Token is required"
+            }, status=400)
+        db.save_push_token(user_uuid, token)
+        return web.json_response({"status": "ok"})
+    except Exception as e:
+        return web.json_response({
+            "status": "error",
+            "error": str(e)
+        }, status=500)
+
+
+async def unregister_push_token(request):
+    try:
+        user_uuid = request.query.get('user', None)
+        data = await request.json()
+        token = str(data.get('token', '')).strip()
+        if not token:
+            return web.json_response({
+                "status": "error",
+                "error": "Token is required"
+            }, status=400)
+        db.delete_push_token(token, user_uuid)
+        return web.json_response({"status": "ok"})
     except Exception as e:
         return web.json_response({
             "status": "error",

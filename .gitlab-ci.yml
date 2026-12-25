@@ -36,8 +36,10 @@ deploy_bungaacord_backend:
   needs: []
   before_script:
     - mkdir -p ${SITES_PATH}
-    - mkdir -p ${DATA_PATH}/bungaacord_backend/db
     - mkdir -p ${STATIC_PATH}/bungaacord_backend
+    - mkdir -p ${DATA_PATH}/bungaacord_backend/db
+    - mkdir -p ${DATA_PATH}/bungaacord_backend/firebase
+    - cp "$FIREBASE_SERVICE_ACCOUNT_FILE" "${DATA_PATH}/bungaacord_backend/firebase/firebase-service-account.json" || true
   variables:
     COMPOSE_FILE_DIR: "docker/"
     COMPOSE_FILE: "compose_bungaacord_backend.yaml"

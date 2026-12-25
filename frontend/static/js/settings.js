@@ -146,6 +146,25 @@ function initializeSettingsModal() {
         updateIntensityState(enableRNNoise);
     }
     updateIntensityButtons();
+
+    const micVolumeSlider = document.getElementById('micVolumeSlider');
+    const micVolumeValue = document.getElementById('micVolumeValue');
+    function syncMicVolumeUi() {
+        if (micVolumeSlider) {
+            micVolumeSlider.value = String(micVolumePercent);
+        }
+        if (micVolumeValue) {
+            micVolumeValue.textContent = `${micVolumePercent}%`;
+        }
+    }
+    syncMicVolumeUi();
+    if (micVolumeSlider) {
+        micVolumeSlider.addEventListener('input', () => {
+            setMicVolume(micVolumeSlider.value);
+            syncMicVolumeUi();
+            saveSettings();
+        });
+    }
     
     console.log('✓ Элементы управления микрофоном инициализированы');
 }

@@ -3,3 +3,4 @@ psutil==5.9.8
 python-dotenv==1.0.0
 loguru==0.7.3
 pillow==12.1.0
+firebase-admin==6.6.0

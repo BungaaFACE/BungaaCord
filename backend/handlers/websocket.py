@@ -6,6 +6,7 @@ from aiohttp import web, WSMsgType
 import json
 
 from database import db
+from fcm import send_chat_push, send_read_push
 
 # Хранилище комнат и подключений
 rooms = {}  # room_name -> set of WebSocket connections
@@ -25,6 +26,70 @@ def get_timestamp_ago(minutes=3):
     return (datetime.now(timezone.utc) - timedelta(minutes=minutes)).timestamp()
 
 
+def user_has_other_voice_session(user_uuid, exclude_ws=None):
+    for conn, info in connections.items():
+        if conn == exclude_ws or conn.closed:
+            continue
+        if info.get("user_uuid") == user_uuid and info.get("room"):
+            return True
+    return False
+
+
+async def release_voice_session(target_ws, notify_self=False):
+    info = connections.get(target_ws)
+    if not info:
+        return
+    room_name = info.get("room")
+    user_uuid = info.get("user_uuid")
+    username = info.get("username")
+    if not room_name:
+        return
+
+    if room_name in rooms and target_ws in rooms[room_name]:
+        rooms[room_name].remove(target_ws)
+        if not rooms[room_name]:
+            del rooms[room_name]
+
+    info["room"] = None
+    if room_name in rooms_user_statuses:
+        rooms_user_statuses[room_name].pop(username, None)
+        if not rooms_user_statuses[room_name]:
+            del rooms_user_statuses[room_name]
+
+    await broadcast_to_room(
+        room_name,
+        {
+            "type": "peer_left",
+            "peer_uuid": user_uuid,
+            "username": username,
+        },
+        exclude_ws=target_ws,
+    )
+    await broadcast_to_server(
+        {
+            "type": "user_status_update",
+            "room": f"!{room_name}",
+            "user_uuid": user_uuid,
+            "username": username,
+            "is_mic_muted": False,
+            "is_deafened": False,
+            "is_streaming": False,
+        }
+    )
+    if notify_self and not target_ws.closed:
+        await target_ws.send_json({"type": "voice_replaced", "room": room_name})
+    logger.info(f"✓ Сессия {username} снята с голосового канала {room_name}")
+
+
+async def release_other_voice_sessions(user_uuid, keep_ws):
+    for other in list(connections.keys()):
+        if other == keep_ws:
+            continue
+        info = connections.get(other) or {}
+        if info.get("user_uuid") == user_uuid and info.get("room"):
+            await release_voice_session(other, notify_self=True)
+
+
 async def websocket_handler(request):
     """Обработчик WebSocket соединений для сигнализации"""
     user_uuid = request.query.get("user", None)
@@ -38,14 +103,18 @@ async def websocket_handler(request):
     # Проверяем, был ли пользователь в комнате до разрыва соединения
     previous_room_data = user_last_room.get(user_uuid)
 
-    connections[ws] = {"room": None, "username": username, "user_uuid": user_uuid}
+    connections[ws] = {"room": None, "username": username, "user_uuid": user_uuid, "chat_visible": False}
     logger.info(f"✓ Новое WebSocket соединение добавлено в чат: {username}")
 
     # Отправляем текущие данные по юзерам в комнатах
     await ws.send_json({"type": "user_status_total", "data": rooms_user_statuses})
 
     # Если пользователь был в комнате не раньше 3 минут, автоматически возвращаем его
-    if previous_room_data and previous_room_data.get('time', 0) > get_timestamp_ago(minutes=3):
+    if (
+        previous_room_data
+        and previous_room_data.get('time', 0) > get_timestamp_ago(minutes=3)
+        and not user_has_other_voice_session(user_uuid, exclude_ws=ws)
+    ):
         room_name = previous_room_data["room"]
         if room_name in rooms:
             logger.info(
@@ -106,6 +175,20 @@ async def websocket_handler(request):
                 if message_type == "pong":
                     continue
 
+                if message_type == "chat_presence":
+                    if ws in connections:
+                        connections[ws]["chat_visible"] = bool(data.get("visible"))
+                    continue
+
+                if message_type == "chat_read":
+                    try:
+                        last_read_id = int(data.get("last_read_id") or 0)
+                    except (TypeError, ValueError):
+                        continue
+                    if last_read_id > 0:
+                        await apply_chat_read(user_uuid, last_read_id, exclude_ws=ws)
+                    continue
+
                 logger.info(f"Пришло сообщение типа {message_type}")
 
                 if message_type == "join":
@@ -126,6 +209,9 @@ async def websocket_handler(request):
                             f"Пользователь {username} пытался присоединиться к несуществующей комнате '{room_name}'"
                         )
                         continue
+
+                    # Один аккаунт может быть в голосе только с одного устройства.
+                    await release_other_voice_sessions(user_uuid, keep_ws=ws)
 
                     # Обновляем информацию о комнате
                     connections[ws]["room"] = room_name
@@ -200,6 +286,7 @@ async def websocket_handler(request):
                             "sender": user_uuid,
                             "data": signal_data,
                         },
+                        room_name=connections.get(ws, {}).get("room"),
                     )
 
                 elif message_type == "user_status_update":
@@ -245,6 +332,7 @@ async def websocket_handler(request):
                             "type": "screen_share_request",
                             "user_uuid": user_uuid,
                         },
+                        room_name=connections.get(ws, {}).get("room"),
                     )
 
                 elif message_type == "screen_share_stop_request":
@@ -257,6 +345,7 @@ async def websocket_handler(request):
                             "type": "screen_share_stop_request",
                             "user_uuid": user_uuid,
                         },
+                        room_name=connections.get(ws, {}).get("room"),
                     )
 
                 elif message_type == "screen_share_stop":
@@ -284,6 +373,7 @@ async def websocket_handler(request):
                             "sender": user_uuid,
                             "data": signal_data,
                         },
+                        room_name=connections.get(ws, {}).get("room"),
                     )
 
                 elif message_type == "chat_message":
@@ -479,6 +569,42 @@ async def websocket_handler(request):
                         logger.info(
                             f"Сообщение отправлено {sent_count}/{len(connections)} клиентам, username: {username}"
                         )
+                        push_content = message_content if isinstance(message_content, str) else ""
+                        attachment_kinds = []
+                        if message_type_db == "mixed":
+                            push_content = text_content if isinstance(text_content, str) else ""
+                            attachment_kinds = [
+                                str(item.get("kind") or "file")
+                                for item in broadcast_attachments
+                            ]
+                        elif message_type_db == "media":
+                            push_content = ""
+                            media_url = message_content if isinstance(message_content, str) else ""
+                            media_ext = media_url.rsplit(".", 1)[-1].lower() if "." in media_url else ""
+                            if media_ext in {"mp4", "webm", "ogg", "avi", "mov", "wmv", "flv", "mkv"}:
+                                attachment_kinds = ["video"]
+                            elif media_url:
+                                attachment_kinds = ["image"]
+                            else:
+                                attachment_kinds = ["file"]
+                        if len(push_content) > 500:
+                            push_content = push_content[:500]
+                        await apply_chat_read(user_uuid, message_id, exclude_ws=ws)
+                        skip_uuids = users_viewing_chat()
+                        asyncio.get_running_loop().run_in_executor(
+                            None,
+                            send_chat_push,
+                            user_uuid,
+                            {
+                                "type": "chat_message",
+                                "id": message_id,
+                                "username": username,
+                                "content": push_content,
+                                "user_uuid": user_uuid,
+                                "attachments": ",".join(attachment_kinds),
+                            },
+                            skip_uuids,
+                        )
 
                 elif message_type == "leave":
                     # Пользователь покидает комнату
@@ -542,10 +668,9 @@ async def websocket_handler(request):
                 if not rooms[room_name]:
                     del rooms[room_name]
 
-            if connections.get(ws, dict()).get("room"):
-                # Уведомляем о выходе комнату
+            if room_name:
                 await broadcast_to_room(
-                    room=connections[ws]["room"],
+                    room=room_name,
                     message={
                         "type": "peer_left",
                         "peer_uuid": user_uuid,
@@ -555,6 +680,7 @@ async def websocket_handler(request):
                 )
             if (
                 room_name
+                and not user_has_other_voice_session(user_uuid)
                 and rooms_user_statuses.get(room_name)
                 and rooms_user_statuses[room_name].get(username)
             ):
@@ -577,6 +703,35 @@ async def websocket_handler(request):
             if last_user_status := user_last_room.get(user_uuid):
                 last_user_status['time'] = datetime.now(timezone.utc).timestamp()
     return ws
+
+
+def users_viewing_chat():
+    return {
+        info.get("user_uuid")
+        for info in connections.values()
+        if info.get("chat_visible") and info.get("user_uuid")
+    }
+
+
+async def send_to_user_connections(user_uuid, message, exclude_ws=None):
+    tasks = [
+        asyncio.create_task(conn.send_json(message))
+        for conn, info in list(connections.items())
+        if conn != exclude_ws and not conn.closed and info.get("user_uuid") == user_uuid
+    ]
+    if tasks:
+        await asyncio.gather(*tasks, return_exceptions=True)
+
+
+async def apply_chat_read(user_uuid, last_read_id, exclude_ws=None):
+    previous = db.get_last_read_id(user_uuid, initialize=False)
+    next_id = db.set_last_read_id(user_uuid, last_read_id)
+    if next_id <= previous:
+        return next_id
+    payload = {"type": "chat_read", "last_read_id": next_id}
+    await send_to_user_connections(user_uuid, payload, exclude_ws=exclude_ws)
+    asyncio.get_running_loop().run_in_executor(None, send_read_push, user_uuid, next_id)
+    return next_id
 
 
 async def broadcast_to_server(message, exclude_ws=None):
@@ -603,19 +758,26 @@ async def broadcast_to_room(room, message, exclude_ws=None):
         await asyncio.gather(*tasks, return_exceptions=True)
 
 
-async def send_to_target(target_uuid, message):
+async def send_to_target(target_uuid, message, room_name=None):
+    target_ws = None
     try:
-        target_ws = None
         if target_uuid:
+            fallback_ws = None
             for conn, info in connections.items():
-                if info["user_uuid"] == target_uuid:
+                if conn.closed or info.get("user_uuid") != target_uuid:
+                    continue
+                if room_name and info.get("room") == room_name:
                     target_ws = conn
                     break
+                if fallback_ws is None:
+                    fallback_ws = conn
+            if target_ws is None and not room_name:
+                target_ws = fallback_ws
             logger.info(f"target_ws={target_ws}")
             if target_ws is not None:
                 await target_ws.send_json(message)
             else:
-                logger.bind(target_uuid=target_uuid, connections=connections).warning(
+                logger.bind(target_uuid=target_uuid, room_name=room_name).warning(
                     "Target WS not found!"
                 )
 

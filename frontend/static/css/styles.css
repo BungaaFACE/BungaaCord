@@ -1171,6 +1171,26 @@ button:hover:not(:disabled) {
     gap: 10px;
 }
 
+.chat-unread-divider {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 6px 0;
+    color: #7289da;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    user-select: none;
+}
+
+.chat-unread-divider::before,
+.chat-unread-divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: rgba(114, 137, 218, 0.7);
+}
+
 .chat-scroll-bottom {
     position: absolute;
     right: 16px;
@@ -2507,6 +2527,31 @@ input:checked + .toggle-slider {
 
 input:checked + .toggle-slider:before {
     transform: translateX(20px);
+}
+
+.mic-volume-container {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 14px;
+}
+
+.mic-volume-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.mic-volume-label,
+.mic-volume-value {
+    color: #b9bbbe;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.mic-volume-slider {
+    width: 100%;
 }
 
 .rnnoise-intensity-container {

@@ -198,6 +198,44 @@ async function leaveCurrentRoom() {
 }
 
 
+function handleVoiceReplaced(data) {
+    if (!currentRoom) {
+        return;
+    }
+    currentRoom = '';
+    currentUsername = '';
+    document.querySelectorAll('.channel-item').forEach(item => {
+        item.classList.remove('active');
+    });
+    closeAllVoicePeerConnections();
+    Object.values(peerGainNodes).forEach(gainData => {
+        if (gainData.source) gainData.source.disconnect();
+    });
+    peerGainNodes = {};
+    Object.keys(volumeAnalyzers).forEach(user_uuid => {
+        if (user_uuid !== currentUserUUID) {
+            delete volumeAnalyzers[user_uuid];
+        }
+    });
+    Object.values(peerAudioElements).forEach(audio => audio.remove());
+    peerAudioElements = {};
+    if (isScreenSharing) {
+        stopScreenShare();
+    }
+    Object.keys(peerScreenShares).forEach(peerUuid => {
+        removeScreenShare(peerUuid);
+    });
+    peerScreenShares = {};
+    Object.keys(screenPeerConnections).forEach(id => {
+        closeScreenPeerConnection(id);
+    });
+    screenPeerConnections = {};
+    connectedPeers = {};
+    updateParticipantsList();
+    hideVoiceControlPanel();
+    console.log(`Голосовая сессия перенесена на другое устройство (${data && data.room ? data.room : ''})`);
+}
+
 function handleLeaveChannel() {
     if (!currentRoom) {
         return;

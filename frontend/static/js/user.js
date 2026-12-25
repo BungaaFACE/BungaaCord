@@ -137,7 +137,8 @@ function saveSettings() {
             peerVolumes: peerVolumes,
             savedMicrophone: selectedMicrophoneId,
             enableRNNoise: enableRNNoise,
-            RNNoiseIntensity: RNNoiseIntensity
+            RNNoiseIntensity: RNNoiseIntensity,
+            micVolume: micVolumePercent
         };
         localStorage.setItem('bungaaCordSettings', JSON.stringify(settings));
         console.log('✓ Настройки сохранены в localStorage');
@@ -174,6 +175,12 @@ function loadSettings() {
             RNNoiseIntensity = settings.RNNoiseIntensity;
         } else {
             RNNoiseIntensity = 1.0;
+        }
+
+        if (settings.micVolume !== undefined && settings.micVolume !== null) {
+            setMicVolume(settings.micVolume);
+        } else {
+            setMicVolume(100);
         }
 
         console.log('✓ Настройки загружены из localStorage');

@@ -7,6 +7,52 @@ let isMicMuted = false;
 let isNoiseSuppressionLoaded = false;
 let enableRNNoise = false;
 let RNNoiseIntensity = 1.0;
+let micVolumePercent = 100;
+let micGainNode = null;
+
+function setMicVolume(percent) {
+    const parsed = Number(percent);
+    micVolumePercent = Number.isFinite(parsed) ? Math.max(0, Math.min(100, Math.round(parsed))) : 100;
+    if (micGainNode && window.audioCtx) {
+        micGainNode.gain.setTargetAtTime(micVolumePercent / 100, window.audioCtx.currentTime, 0.015);
+    }
+}
+
+async function applyOutboundProcessing(stream) {
+    try {
+        await getAudioContext();
+        if (audioSourceNode) audioSourceNode.disconnect();
+        if (noiseSuppressionNode) noiseSuppressionNode.disconnect();
+        if (micGainNode) micGainNode.disconnect();
+
+        audioSourceNode = window.audioCtx.createMediaStreamSource(stream);
+        let node = audioSourceNode;
+        if (enableRNNoise) {
+            const loaded = await loadNoiseSuppressionWorklet();
+            if (loaded) {
+                noiseSuppressionNode = new AudioWorkletNode(window.audioCtx, 'NoiseSuppressorWorklet');
+                noiseSuppressionNode.port.postMessage({
+                    type: 'setIntensity',
+                    value: RNNoiseIntensity
+                });
+                node.connect(noiseSuppressionNode);
+                node = noiseSuppressionNode;
+            }
+        }
+
+        micGainNode = window.audioCtx.createGain();
+        micGainNode.gain.value = micVolumePercent / 100;
+        node.connect(micGainNode);
+        const destination = window.audioCtx.createMediaStreamDestination();
+        micGainNode.connect(destination);
+        processedStream = destination.stream;
+        return processedStream;
+    } catch (err) {
+        console.warn('⚠ Failed to apply outbound processing:', err.message);
+        processedStream = null;
+        return stream;
+    }
+}
 
 async function toggleRNNoise() {
     enableRNNoise = !enableRNNoise;
@@ -40,32 +86,6 @@ async function loadNoiseSuppressionWorklet() {
     }
 }
 
-async function applyNoiseSuppression(stream) {
-    if (!isNoiseSuppressionLoaded) {
-        console.log('⚠ Noise suppression not loaded, using raw stream');
-        return stream;
-    }
-    try {
-        if (audioSourceNode) audioSourceNode.disconnect();
-        if (noiseSuppressionNode) noiseSuppressionNode.disconnect();
-
-        audioSourceNode = window.audioCtx.createMediaStreamSource(stream);
-        noiseSuppressionNode = new AudioWorkletNode(window.audioCtx, 'NoiseSuppressorWorklet');
-
-        audioSourceNode.connect(noiseSuppressionNode);
-
-        const destination = window.audioCtx.createMediaStreamDestination();
-        noiseSuppressionNode.connect(destination);
-
-        processedStream = destination.stream;
-        console.log('✓ Noise suppression applied to stream');
-        return processedStream;
-    } catch (err) {
-        console.warn('⚠ Failed to apply noise suppression:', err.message);
-        return stream;
-    }
-}
-
 async function getLocalStreamWithSelectedMicrophone() {
     try {
         console.log('🔊 Запрос доступа к микрофону...');
@@ -86,11 +106,7 @@ async function getLocalStreamWithSelectedMicrophone() {
             video: false
         });
 
-        streamForAnalyzer = localStream;
-        if (enableRNNoise) {
-            await loadNoiseSuppressionWorklet();
-            streamForAnalyzer = await applyNoiseSuppression(localStream);
-        }
+        streamForAnalyzer = await applyOutboundProcessing(localStream);
 
         await createVolumeAnalyser(currentUserUUID, streamForAnalyzer);
         console.log('✓ Микрофон доступен');
@@ -136,6 +152,10 @@ async function updateMicrophoneStream() {
         if (noiseSuppressionNode) {
             noiseSuppressionNode.disconnect();
             noiseSuppressionNode = null;
+        }
+        if (micGainNode) {
+            micGainNode.disconnect();
+            micGainNode = null;
         }
         processedStream = null;
         

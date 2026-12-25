@@ -104,6 +104,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
     getBackendUrl: () => BACKEND_URL,
 
     openUserWindow: (uuid) => ipcRenderer.invoke('open-user-window', uuid),
+    getWindowState: () => ipcRenderer.invoke('get-window-state'),
+    onWindowState: (callback) => ipcRenderer.on('window-state', (_event, state) => callback(state)),
     
 });
 

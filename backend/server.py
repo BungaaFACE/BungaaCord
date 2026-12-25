@@ -17,6 +17,7 @@ from handlers.admin_handlers import (
 from handlers.api_handlers import (
     get_current_user,
     get_messages,
+    mark_messages_read,
     get_voice_rooms,
     upload_media,
     get_turn_creds,
@@ -25,8 +26,12 @@ from handlers.api_handlers import (
     edit_chat_message,
     toggle_message_reaction,
     get_reaction_emojis,
-    get_reaction_keywords
+    get_reaction_keywords,
+    get_emoji_image,
+    register_push_token,
+    unregister_push_token,
 )
+from fcm import init_fcm
 from handlers.websocket import websocket_handler, send_periodic_message
 
 
@@ -39,6 +44,7 @@ async def main():
     db.init_tables()
     db.init_default_rooms()  # Инициализируем комнаты по умолчанию
     logger.info("База данных SQLite инициализирована")
+    init_fcm()
 
     # Добавляем администратора из переменных окружения
     admin_uuid = ADMIN_UUID
@@ -65,16 +71,20 @@ async def main():
     # API SECTION
     api_app = web.Application(middlewares=[is_user_middleware], client_max_size=MAX_UPLOAD_SIZE)
     api_app.router.add_get('/messages', get_messages)
+    api_app.router.add_post('/messages/read', mark_messages_read)
     api_app.router.add_delete('/messages', delete_chat_message)
     api_app.router.add_put('/messages', edit_chat_message)
     api_app.router.add_post('/messages/reaction', toggle_message_reaction)
     api_app.router.add_get('/messages/reactions', get_reaction_emojis)
     api_app.router.add_get('/messages/reactions/keywords', get_reaction_keywords)
+    api_app.router.add_get('/emoji-image', get_emoji_image)
     api_app.router.add_get('/user', get_current_user)
     api_app.router.add_get('/rooms', get_voice_rooms)
     api_app.router.add_post('/upload', upload_media)
     api_app.router.add_post('/upload_avatar', upload_avatar)
     api_app.router.add_get('/get_turn_creds', get_turn_creds)
+    api_app.router.add_post('/push/register', register_push_token)
+    api_app.router.add_post('/push/unregister', unregister_push_token)
     main_app.add_subapp('/api/', api_app)
 
     # ADMIN SECTION

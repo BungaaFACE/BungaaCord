@@ -85,6 +85,14 @@ class ChatManager {
         this.stickChatToBottom = true;
         this.chatBottomThreshold = 48;
         this.hasUnreadBelow = false;
+        this.lastReadId = 0;
+        this.unreadAnchorId = null;
+        this.wasChatOpen = false;
+        this.loadingHistory = false;
+        this.markReadTimer = null;
+        this.pendingReadId = 0;
+        window.electronChatOpen = window.electronChatOpen !== false;
+        window.electronChatFocused = window.electronChatFocused !== false;
         this.chatUserScroll = false;
         this.chatPointerActive = false;
         this.suppressNextMessageClick = false;
@@ -197,7 +205,9 @@ class ChatManager {
             this.closeMessageMenus();
             this.closeReactionPicker();
             this.handleChatScroll();
+            this.scheduleMarkVisibleRead();
         });
+        this.initReadPresenceListeners();
         this.chatMessages.addEventListener('wheel', () => this.markChatUserScroll(), { passive: true });
         this.chatMessages.addEventListener('touchmove', () => this.markChatUserScroll(), { passive: true });
         this.chatMessages.addEventListener('pointerdown', () => {
@@ -533,11 +543,15 @@ class ChatManager {
         const messageElement = this.createMessageElement(messageData);
         this.chatMessages.appendChild(messageElement);
         this.observeChatContentElement(messageElement);
+        if (this.loadingHistory) {
+            return;
+        }
         const shouldMarkUnread = !this.stickChatToBottom;
         this.scrollToBottom();
         if (shouldMarkUnread) {
             this.setChatUnreadBadge(true);
         }
+        this.scheduleMarkVisibleRead();
     }
     
     createMessageElement(messageData) {
@@ -914,6 +928,7 @@ class ChatManager {
             this.setChatUnreadBadge(false);
         }
         this.updateChatScrollBottomButton();
+        this.scheduleMarkVisibleRead();
     }
 
     setChatUnreadBadge(hasUnread) {
@@ -1244,24 +1259,36 @@ class ChatManager {
             const data = await response.json();
             
             if (data.status === 'ok') {
-                // Очищаем чат
                 this.chatMessages.innerHTML = '';
                 this.resetChatContentObserver();
                 this.stickChatToBottom = true;
+                this.loadingHistory = true;
                 
-                // Загружаем сообщения в обратном порядке (самые старые сначала)
                 const messages = data.messages.reverse();
+                const maxLoadedId = messages.reduce((maxId, msg) => Math.max(maxId, Number(msg.id) || 0), 0);
+                this.lastReadId = data.last_read_id != null ? Number(data.last_read_id) || 0 : maxLoadedId;
+                this.unreadAnchorId = this.findFirstUnreadId(messages);
                 messages.forEach(msg => {
-                    // При загрузке из БД помечаем свои сообщения
                     if (msg.user_uuid === this.currentUserUUID) {
                         msg.isOwn = true;
                     }
                     this.displayMessage(this.normalizeMessageData(msg));
                 });
-                this.scrollToBottom({ force: true });
-                this.pinChatToBottomAfterLayout();
+                this.loadingHistory = false;
+                this.insertUnreadDivider();
+                if (this.unreadAnchorId) {
+                    this.stickChatToBottom = false;
+                    this.scrollUnreadAnchorToCenter();
+                    requestAnimationFrame(() => this.scrollUnreadAnchorToCenter());
+                } else {
+                    this.scrollToBottom({ force: true });
+                    this.pinChatToBottomAfterLayout();
+                }
+                this.updateChatPresence();
+                this.scheduleMarkVisibleRead();
             }
         } catch (error) {
+            this.loadingHistory = false;
             console.error('Failed to load messages:', error);
         }
     }
@@ -1289,6 +1316,174 @@ class ChatManager {
 
         if (!isOwn) {
             this.playMessageSound();
+        } else if (data.id) {
+            this.markMessagesRead(Number(data.id));
+        }
+    }
+
+    initReadPresenceListeners() {
+        const refresh = () => {
+            const becameVisible = this.isChatOpen() && !this.wasChatOpen;
+            this.wasChatOpen = this.isChatOpen();
+            this.updateChatPresence();
+            if (becameVisible) {
+                this.restoreUnreadPosition();
+            }
+            this.scheduleMarkVisibleRead();
+        };
+        document.addEventListener('visibilitychange', refresh);
+        window.addEventListener('focus', refresh);
+        window.addEventListener('blur', refresh);
+        if (window.electronAPI && typeof window.electronAPI.onWindowState === 'function') {
+            window.electronAPI.onWindowState((state) => {
+                window.electronChatOpen = Boolean(state && state.open);
+                window.electronChatFocused = Boolean(state && state.focused);
+                refresh();
+            });
+            if (typeof window.electronAPI.getWindowState === 'function') {
+                window.electronAPI.getWindowState().then((state) => {
+                    window.electronChatOpen = Boolean(state && state.open);
+                    window.electronChatFocused = Boolean(state && state.focused);
+                    refresh();
+                }).catch(() => {});
+            }
+        }
+    }
+
+    isChatOpen() {
+        if (document.visibilityState !== 'visible') {
+            return false;
+        }
+        if (window.electronAPI) {
+            return window.electronChatOpen !== false;
+        }
+        return true;
+    }
+
+    isChatFocused() {
+        if (!this.isChatOpen()) {
+            return false;
+        }
+        if (window.electronAPI) {
+            return window.electronChatFocused === true;
+        }
+        return document.hasFocus();
+    }
+
+    updateChatPresence() {
+        if (typeof sendWsMessage === 'function') {
+            sendWsMessage({
+                type: 'chat_presence',
+                visible: this.isChatOpen(),
+            });
+        }
+    }
+
+    findFirstUnreadId(messages) {
+        const unread = messages.find((msg) => {
+            const id = Number(msg.id) || 0;
+            return id > this.lastReadId && msg.user_uuid !== this.currentUserUUID;
+        });
+        return unread ? Number(unread.id) : null;
+    }
+
+    restoreUnreadPosition() {
+        const messages = Array.from(this.chatMessages.querySelectorAll('.chat-message-block[data-message-id]')).map((element) => ({
+            id: Number(element.dataset.messageId) || 0,
+            user_uuid: element.classList.contains('own') ? this.currentUserUUID : '',
+        }));
+        this.unreadAnchorId = this.findFirstUnreadId(messages);
+        this.insertUnreadDivider();
+        if (this.unreadAnchorId) {
+            this.stickChatToBottom = false;
+            this.scrollUnreadAnchorToCenter();
+            requestAnimationFrame(() => this.scrollUnreadAnchorToCenter());
+        }
+    }
+
+    insertUnreadDivider() {
+        const existing = this.chatMessages.querySelector('.chat-unread-divider');
+        if (existing) {
+            existing.remove();
+        }
+        if (!this.unreadAnchorId) {
+            return;
+        }
+        const target = this.chatMessages.querySelector(`[data-message-id="${this.unreadAnchorId}"]`);
+        if (!target) {
+            return;
+        }
+        const divider = document.createElement('div');
+        divider.className = 'chat-unread-divider';
+        divider.innerHTML = '<span>Непрочитанные сообщения</span>';
+        this.chatMessages.insertBefore(divider, target);
+    }
+
+    scrollUnreadAnchorToCenter() {
+        if (!this.unreadAnchorId) {
+            return;
+        }
+        const target = this.chatMessages.querySelector(`[data-message-id="${this.unreadAnchorId}"]`);
+        if (!target) {
+            return;
+        }
+        const wrapRect = this.chatMessages.getBoundingClientRect();
+        const targetRect = target.getBoundingClientRect();
+        const delta = (targetRect.top - wrapRect.top) - (wrapRect.height / 2) + (targetRect.height / 2);
+        this.chatMessages.scrollTop += delta;
+        this.stickChatToBottom = this.isChatNearBottom();
+        this.updateChatScrollBottomButton();
+    }
+
+    getMaxVisibleMessageId() {
+        const wrapRect = this.chatMessages.getBoundingClientRect();
+        let maxId = 0;
+        this.chatMessages.querySelectorAll('.chat-message-block[data-message-id]').forEach((element) => {
+            const rect = element.getBoundingClientRect();
+            if (rect.bottom > wrapRect.top && rect.top < wrapRect.bottom) {
+                maxId = Math.max(maxId, Number(element.dataset.messageId) || 0);
+            }
+        });
+        return maxId;
+    }
+
+    scheduleMarkVisibleRead() {
+        if (!this.isChatFocused()) {
+            return;
+        }
+        const maxVisibleId = this.getMaxVisibleMessageId();
+        if (maxVisibleId > this.lastReadId) {
+            this.markMessagesRead(maxVisibleId);
+        }
+    }
+
+    markMessagesRead(lastReadId) {
+        const nextId = Number(lastReadId) || 0;
+        if (nextId <= this.lastReadId) {
+            return;
+        }
+        this.lastReadId = nextId;
+        this.pendingReadId = Math.max(this.pendingReadId, nextId);
+        if (this.markReadTimer) {
+            clearTimeout(this.markReadTimer);
+        }
+        this.markReadTimer = setTimeout(() => {
+            this.markReadTimer = null;
+            const readId = this.pendingReadId;
+            fetch(`${window.BACKEND_URL}/api/messages/read?user=${currentUserUUID}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ last_read_id: readId }),
+            }).catch((error) => {
+                console.error('Failed to mark messages read:', error);
+            });
+        }, 250);
+    }
+
+    applyRemoteRead(lastReadId) {
+        const nextId = Number(lastReadId) || 0;
+        if (nextId > this.lastReadId) {
+            this.lastReadId = nextId;
         }
     }
 

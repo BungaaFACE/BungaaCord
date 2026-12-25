@@ -165,6 +165,7 @@ async function createWindow() {
     // Показать окно после полной загрузки
     mainWindow.once('ready-to-show', () => {
         mainWindow.show();
+        emitMainWindowState();
     });
 
     if (process.env.DEV_MODE) {
@@ -190,9 +191,27 @@ async function createWindow() {
         mainWindow = null;
         closeGuestWindows();
     });
+    ['focus', 'blur', 'minimize', 'restore', 'show', 'hide'].forEach((eventName) => {
+        mainWindow.on(eventName, emitMainWindowState);
+    });
 
     // Создание меню
     createMenu();
+}
+
+function getMainWindowState() {
+    const open = Boolean(mainWindow && !mainWindow.isDestroyed() && mainWindow.isVisible() && !mainWindow.isMinimized());
+    return {
+        open,
+        focused: Boolean(open && mainWindow.isFocused()),
+    };
+}
+
+function emitMainWindowState() {
+    if (!mainWindow || mainWindow.isDestroyed()) {
+        return;
+    }
+    mainWindow.webContents.send('window-state', getMainWindowState());
 }
 
 function getWindowFromEvent(event) {
@@ -472,6 +491,8 @@ ipcMain.on('get-app-version', (event) => {
 ipcMain.on('get-user-uuid', (event) => {
     event.reply('get-user-uuid', userUuid);
 });
+
+ipcMain.handle('get-window-state', async () => getMainWindowState());
 
 ipcMain.handle('copy-image-png', async (event, bytes) => {
     const image = nativeImage.createFromBuffer(Buffer.from(bytes));

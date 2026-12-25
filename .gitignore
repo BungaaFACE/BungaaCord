@@ -4,3 +4,10 @@
 *.db
 *.pem
 *.log
+backend/emoji_cache/
+kotlin/app/google-services.json
+google-services.json
+*firebase-adminsdk*.json
+*service-account*.json
+backend/firebase-service-account.json
+backend/firebase/firebase-service-account.json

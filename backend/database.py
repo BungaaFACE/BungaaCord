@@ -76,6 +76,23 @@ class Database:
             )
         ''')
 
+        cursor.execute('''
+            CREATE TABLE IF NOT EXISTS PushTokens (
+                token TEXT PRIMARY KEY,
+                user_uuid TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                FOREIGN KEY (user_uuid) REFERENCES Users (uuid)
+            )
+        ''')
+
+        cursor.execute('''
+            CREATE TABLE IF NOT EXISTS ChatReads (
+                user_uuid TEXT PRIMARY KEY,
+                last_read_id INTEGER NOT NULL DEFAULT 0,
+                FOREIGN KEY (user_uuid) REFERENCES Users (uuid)
+            )
+        ''')
+
         self.conn.commit()
 
         # Выполняем миграцию базы данных
@@ -487,7 +504,140 @@ class Database:
                 FOREIGN KEY (user_uuid) REFERENCES Users (uuid)
             )
         ''')
+        cursor.execute('''
+            CREATE TABLE IF NOT EXISTS PushTokens (
+                token TEXT PRIMARY KEY,
+                user_uuid TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                FOREIGN KEY (user_uuid) REFERENCES Users (uuid)
+            )
+        ''')
+        cursor.execute('''
+            CREATE TABLE IF NOT EXISTS ChatReads (
+                user_uuid TEXT PRIMARY KEY,
+                last_read_id INTEGER NOT NULL DEFAULT 0,
+                FOREIGN KEY (user_uuid) REFERENCES Users (uuid)
+            )
+        ''')
         self.conn.commit()
+
+    def save_push_token(self, user_uuid: str, token: str) -> None:
+        if not self.conn:
+            self.connect()
+        cursor = self.conn.cursor()
+        cursor.execute(
+            '''
+            INSERT INTO PushTokens (token, user_uuid, updated_at)
+            VALUES (?, ?, ?)
+            ON CONFLICT(token) DO UPDATE SET
+                user_uuid = excluded.user_uuid,
+                updated_at = excluded.updated_at
+            ''',
+            (token, user_uuid, datetime.now(timezone.utc).isoformat()),
+        )
+        self.conn.commit()
+
+    def delete_push_token(self, token: str, user_uuid: str | None = None) -> None:
+        if not self.conn:
+            self.connect()
+        cursor = self.conn.cursor()
+        if user_uuid:
+            cursor.execute(
+                'DELETE FROM PushTokens WHERE token = ? AND user_uuid = ?',
+                (token, user_uuid),
+            )
+        else:
+            cursor.execute('DELETE FROM PushTokens WHERE token = ?', (token,))
+        self.conn.commit()
+
+    def delete_push_tokens(self, tokens: List[str]) -> None:
+        if not tokens:
+            return
+        if not self.conn:
+            self.connect()
+        cursor = self.conn.cursor()
+        cursor.executemany('DELETE FROM PushTokens WHERE token = ?', [(token,) for token in tokens])
+        self.conn.commit()
+
+    def get_push_tokens(self, exclude_uuid: str | None = None) -> List[str]:
+        if not self.conn:
+            self.connect()
+        cursor = self.conn.cursor()
+        if exclude_uuid:
+            cursor.execute(
+                'SELECT token FROM PushTokens WHERE user_uuid != ?',
+                (exclude_uuid,),
+            )
+        else:
+            cursor.execute('SELECT token FROM PushTokens')
+        return [row['token'] for row in cursor.fetchall()]
+
+    def get_push_token_rows(self) -> List[Dict[str, Any]]:
+        if not self.conn:
+            self.connect()
+        cursor = self.conn.cursor()
+        cursor.execute('SELECT token, user_uuid FROM PushTokens')
+        return [dict(row) for row in cursor.fetchall()]
+
+    def get_push_tokens_for_user(self, user_uuid: str) -> List[str]:
+        if not self.conn:
+            self.connect()
+        cursor = self.conn.cursor()
+        cursor.execute('SELECT token FROM PushTokens WHERE user_uuid = ?', (user_uuid,))
+        return [row['token'] for row in cursor.fetchall()]
+
+    def get_max_message_id(self) -> int:
+        if not self.conn:
+            self.connect()
+        cursor = self.conn.cursor()
+        cursor.execute('SELECT MAX(id) AS max_id FROM Messages')
+        row = cursor.fetchone()
+        return int(row['max_id'] or 0)
+
+    def get_last_read_id(self, user_uuid: str, initialize: bool = False) -> int:
+        if not self.conn:
+            self.connect()
+        cursor = self.conn.cursor()
+        cursor.execute('SELECT last_read_id FROM ChatReads WHERE user_uuid = ?', (user_uuid,))
+        row = cursor.fetchone()
+        if row:
+            return int(row['last_read_id'] or 0)
+        if not initialize:
+            return 0
+        max_id = self.get_max_message_id()
+        cursor.execute(
+            'INSERT INTO ChatReads (user_uuid, last_read_id) VALUES (?, ?)',
+            (user_uuid, max_id),
+        )
+        self.conn.commit()
+        return max_id
+
+    def set_last_read_id(self, user_uuid: str, last_read_id: int) -> int:
+        if not self.conn:
+            self.connect()
+        current = self.get_last_read_id(user_uuid, initialize=False)
+        next_id = max(current, int(last_read_id or 0))
+        if next_id == current and self._chat_read_exists(user_uuid):
+            return current
+        cursor = self.conn.cursor()
+        cursor.execute(
+            '''
+            INSERT INTO ChatReads (user_uuid, last_read_id)
+            VALUES (?, ?)
+            ON CONFLICT(user_uuid) DO UPDATE SET
+                last_read_id = excluded.last_read_id
+            ''',
+            (user_uuid, next_id),
+        )
+        self.conn.commit()
+        return next_id
+
+    def _chat_read_exists(self, user_uuid: str) -> bool:
+        if not self.conn:
+            self.connect()
+        cursor = self.conn.cursor()
+        cursor.execute('SELECT 1 FROM ChatReads WHERE user_uuid = ?', (user_uuid,))
+        return cursor.fetchone() is not None
 
     def _group_reaction_rows(self, rows) -> Dict[int, List[Dict[str, Any]]]:
         grouped: Dict[int, Dict[str, Dict[str, Any]]] = {}
